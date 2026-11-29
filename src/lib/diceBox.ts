@@ -57,6 +57,15 @@ async function getDiceBox(): Promise<DiceBoxInstance> {
   return boxPromise;
 }
 
+/** Warms the engine and the chosen theme before the first roll; the fetches also land in the offline cache. */
+export function preloadDiceBox(): void {
+  const { diceTheme } = loadSettings();
+  const preset =
+    DICE_THEMES.find((t) => t.systemName === diceTheme) ?? DICE_THEMES[0];
+  // No WebGL etc.: rolls already fall back to text, nothing to report here.
+  getDiceBox().then((box) => box.loadTheme(preset.systemName)).catch(() => {});
+}
+
 export async function roll3D(count: number, faces: number): Promise<number[]> {
   // A roll already in flight may have a hide3D() scheduled from its own
   // completion — cancel it here so it can't fire mid-way through this new

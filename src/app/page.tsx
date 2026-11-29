@@ -21,6 +21,7 @@ import { EffectsProvider } from "@/components/effects/EffectsProvider";
 import { TabTransition } from "@/components/ui/TabTransition";
 import { TabIcon, type TabId } from "@/components/ui/TabIcon";
 import { swipeOrigin, tabDirection } from "@/lib/motion";
+import { preloadDiceBox } from "@/lib/diceBox";
 import type { ReactNode } from "react";
 
 type Tab = TabId;
@@ -35,6 +36,16 @@ const InventoryTab = dynamic(loadInventory, { ssr: false });
 const NotesTab = dynamic(loadNotes, { ssr: false });
 const EncyclopediaTab = dynamic(loadEncyclopedia, { ssr: false });
 const SettingsTab = dynamic(loadSettings, { ssr: false });
+
+/** Runs fn once the browser is idle; returns the cancel. */
+function onIdle(fn: () => void): () => void {
+  if ("requestIdleCallback" in window) {
+    const id = requestIdleCallback(fn, { timeout: 3000 });
+    return () => cancelIdleCallback(id);
+  }
+  const t = setTimeout(fn, 1500);
+  return () => clearTimeout(t);
+}
 
 const TAB_ORDER: Tab[] = ["ficha", "combate", "inventario", "notas", "enciclopedia", "ajustes"];
 
@@ -81,15 +92,18 @@ export default function Home() {
       )
   );
 
+  useEffect(
+    () => onIdle(() => [loadInventory, loadNotes, loadEncyclopedia, loadSettings].forEach((l) => l())),
+    []
+  );
+
+  // The 3D engine (~400 kB gzip + textures) otherwise loads on the first roll.
+  // Waits for the character so #dice-box-canvas (rendered after loading) exists.
+  const diceRollMode = themeState.diceRollMode;
+  const loaded = charState.character !== null;
   useEffect(() => {
-    const prefetch = () => [loadInventory, loadNotes, loadEncyclopedia, loadSettings].forEach((l) => l());
-    if ("requestIdleCallback" in window) {
-      const id = requestIdleCallback(prefetch, { timeout: 3000 });
-      return () => cancelIdleCallback(id);
-    }
-    const t = setTimeout(prefetch, 1500);
-    return () => clearTimeout(t);
-  }, []);
+    if (loaded && diceRollMode === "3d") return onIdle(preloadDiceBox);
+  }, [loaded, diceRollMode]);
 
   // Each tab starts at the top; the leaving tab is drawn at its old offset.
   useLayoutEffect(() => {
