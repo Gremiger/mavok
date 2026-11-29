@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Star, SearchX } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -259,6 +259,11 @@ const CATEGORY_ITEMS: Record<Category, () => EncyclopediaItem[]> = {
   backgrounds: buildBackgroundItems,
 };
 
+/** Lowercase and strip accents so "conjuracion" finds "Conjuración". */
+function foldText(s: string): string {
+  return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
 export function EncyclopediaTab() {
   const {
     encyclopediaFavorites,
@@ -289,11 +294,11 @@ export function EncyclopediaTab() {
     [allItems, encyclopediaFavorites]
   );
 
-  const searchResults = searchQuery
-    ? allItems.filter((item) =>
-        item.name.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : [];
+  const deferredQuery = useDeferredValue(searchQuery);
+  const searchResults = useMemo(() => {
+    const q = foldText(deferredQuery.trim());
+    return q ? allItems.filter((item) => foldText(item.name).includes(q)) : [];
+  }, [allItems, deferredQuery]);
 
   function renderRow(item: EncyclopediaItem, showCategoryBadge: boolean) {
     const isFavorite = encyclopediaFavorites.includes(item.id);
