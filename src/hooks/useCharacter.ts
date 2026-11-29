@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { toast } from "sonner";
 import type {
   Character,
   InventoryItem,
@@ -26,9 +27,43 @@ export function useCharacter(id: string = "mavok-1") {
     setReady(true);
   }, [id]);
 
+  // Debounced so typing in Notes doesn't serialize the whole character per key.
+  const pending = useRef<Character | null>(null);
+  const saveFailed = useRef(false);
+
+  const flush = useCallback(() => {
+    const c = pending.current;
+    if (!c) return;
+    pending.current = null;
+    const ok = saveCharacter(c);
+    if (!ok && !saveFailed.current) {
+      toast.error("No se pudo guardar: el almacenamiento está lleno. Exportá tu personaje desde Ajustes.", { id: "save-failed", duration: Infinity });
+    } else if (ok && saveFailed.current) {
+      toast.dismiss("save-failed");
+    }
+    saveFailed.current = !ok;
+  }, []);
+
   useEffect(() => {
-    if (ready && character) saveCharacter(character);
-  }, [character, ready]);
+    if (!ready || !character) return;
+    pending.current = character;
+    const t = setTimeout(flush, 300);
+    return () => clearTimeout(t);
+  }, [character, ready, flush]);
+
+  // Only flushes a save still pending, so a backup restore + reload isn't overwritten.
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [flush]);
 
   const update = useCallback(
     (updater: (prev: Character) => Character) => {

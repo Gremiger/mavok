@@ -24,15 +24,17 @@ export function loadCharacter(id: string): Character | null {
   }
 }
 
-export function saveCharacter(character: Character): void {
+/** Returns false when the write failed (storage full or unavailable). */
+export function saveCharacter(character: Character): boolean {
   try {
     const toSave = { ...character, _version: CURRENT_DATA_VERSION };
     localStorage.setItem(
       `${CHAR_PREFIX}${character.id}`,
       JSON.stringify(toSave)
     );
+    return true;
   } catch {
-    // Storage full or unavailable
+    return false;
   }
 }
 
