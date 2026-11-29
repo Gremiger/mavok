@@ -1,36 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Mavok
 
-## Getting Started
+PWA para el teléfono que lleva la ficha de Mavok, un Bárbaro de D&D 5.5e (reglas 2024 / XPHB): ficha, combate, inventario, notas, enciclopedia y ajustes.
 
-First, run the development server:
+- **Sin backend:** todo se guarda en el LocalStorage del navegador. Backup opcional en Google Drive y export/import en JSON desde Ajustes.
+- **Funciona sin conexión:** un service worker guarda la app, los dados 3D y las fuentes después de la primera visita.
+- **Reglas desde 5etools:** los datos de `src/data/` se extraen de `../dnd/5etools-src` (solo XPHB/XDMG) con `npx tsx scripts/extract-5etools.ts`.
+
+## Desarrollo
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # servidor de desarrollo en http://localhost:3000
+npm run build        # export estático a out/ (regenera public/sw.js antes)
+npm run lint
+npm test
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Antes de commitear: `npx tsc --noEmit && npm run build && npm run lint && npm test`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Google Drive necesita `NEXT_PUBLIC_GOOGLE_CLIENT_ID` en `.env.local`; sin esa variable, la app funciona igual y Ajustes avisa que falta configurarla.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deploy
 
-## Learn More
+Export estático en Vercel: cada push a `main` despliega. `vercel.json` sirve `sw.js` sin caché para que las actualizaciones lleguen.
 
-To learn more about Next.js, take a look at the following resources:
+**No cambiar de dominio a la ligera:** LocalStorage es por origen, así que en un dominio nuevo cada teléfono arranca sin sus datos. Antes de cualquier mudanza, exportá o hacé backup en Drive desde cada dispositivo.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Las guías para trabajar en el código (arquitectura, migraciones, reglas de hooks) están en [`CLAUDE.md`](CLAUDE.md).
