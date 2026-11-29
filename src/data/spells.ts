@@ -406,7 +406,7 @@ export const SPELLS: SpellData[] = [
     "duration": "1 Minute",
     "concentration": true,
     "ritual": false,
-    "description": "You create a Large hand of shimmering magical energy in an unoccupied space that you can see within range. The hand lasts for the duration, and it moves at your command, mimicking the movements of your own hand. The hand is an object that has AC 20 and Hit Points equal to your Hit Points maximum. If it drops to 0 Hit Points, the spell ends. The hand doesn't occupy its space. When you cast the spell and as a Bonus Action on your later turns, you can move the hand up to 60 feet and then cause one of the following effects: **Clenched Fist:** The hand strikes a target within 5 feet of it. Make a melee spell attack. On a hit, the target takes 5d8 Force damage. **Forceful Hand:** The hand attempts to push a Huge or smaller creature within 5 feet of it. The target must succeed on a Strength saving throw, or the hand pushes the target up to 5 feet plus a number of feet equal to five times your spellcasting ability modifier. The hand moves with the target, remaining within 5 feet of it. **Grasping Hand:** The hand attempts to grapple a Huge or smaller creature within 5 feet of it. The target must succeed on a Dexterity saving throw, or the target has the Grappled condition, with an escape DC equal to your spell save DC. While the hand grapples the target, you can take a Bonus Action to cause the hand to crush it, dealing Bludgeoning damage to the target equal to 4d6 plus your spellcasting ability modifier. **Interposing Hand:** The hand grants you Half Cover against attacks and other effects that originate from its space or that pass through it. In addition, its space counts as Difficult Terrain for your enemies. **Using a Higher-Level Spell Slot:** The damage of the Clenched Fist increases by 5d8 and the damage of the Grasping Hand increases by 4d6 for each spell slot level above 5."
+    "description": "You create a Large hand of shimmering magical energy in an unoccupied space that you can see within range. The hand lasts for the duration, and it moves at your command, mimicking the movements of your own hand. The hand is an object that has AC 20 and Hit Points equal to your Hit Points maximum. If it drops to 0 Hit Points, the spell ends. The hand doesn't occupy its space. When you cast the spell and as a Bonus Action on your later turns, you can move the hand up to 60 feet and then cause one of the following effects: **Clenched Fist:** The hand strikes a target within 5 feet of it. Make a melee spell attack. On a hit, the target takes 5d8 Force damage. **Forceful Hand:** The hand attempts to push a Huge or smaller creature within 5 feet of it. The target must succeed on a Strength saving throw, or the hand pushes the target up to 5 feet plus a number of feet equal to five times your spellcasting ability modifier. The hand moves with the target, remaining within 5 feet of it. **Grasping Hand:** The hand attempts to grapple a Huge or smaller creature within 5 feet of it. The target must succeed on a Dexterity saving throw, or the target has the Grappled condition, with an escape DC equal to your spell save DC. While the hand grapples the target, you can take a Bonus Action to cause the hand to crush it, dealing Bludgeoning damage to the target equal to 4d6 plus your spellcasting ability modifier. **Interposing Hand:** The hand grants you Cover against attacks and other effects that originate from its space or that pass through it. In addition, its space counts as Difficult Terrain for your enemies. **Using a Higher-Level Spell Slot:** The damage of the Clenched Fist increases by 5d8 and the damage of the Grasping Hand increases by 4d6 for each spell slot level above 5."
   },
   {
     "name": "Blade Barrier",
@@ -1767,7 +1767,7 @@ export const SPELLS: SpellData[] = [
   {
     "name": "Flaming Sphere",
     "level": 2,
-    "school": "Conjuration",
+    "school": "Evocation",
     "castingTime": "1 Action",
     "range": "60 feet",
     "components": "V, S, M (a ball of wax)",
@@ -2093,7 +2093,7 @@ export const SPELLS: SpellData[] = [
     "level": 2,
     "school": "Evocation",
     "castingTime": "1 Action",
-    "range": "Self",
+    "range": "Self (60-foot Line)",
     "components": "V, S, M (a legume seed)",
     "duration": "1 Minute",
     "concentration": true,
@@ -3538,7 +3538,7 @@ export const SPELLS: SpellData[] = [
     "duration": "Instantaneous",
     "concentration": false,
     "ritual": false,
-    "description": "Flame-like radiance descends on a creature that you can see within range. The target must succeed on a Dexterity saving throw or take 1d8 Radiant damage. The target gains no benefit from Half Cover or Three-Quarters Cover for this save. **Cantrip Upgrade:** The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8)."
+    "description": "Flame-like radiance descends on a creature that you can see within range. The target must succeed on a Dexterity saving throw or take 1d8 Radiant damage. The target gains no benefit from Cover or Three-Quarters Cover for this save. **Cantrip Upgrade:** The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8)."
   },
   {
     "name": "Sanctuary",
@@ -3802,7 +3802,7 @@ export const SPELLS: SpellData[] = [
     "duration": "Instantaneous",
     "concentration": false,
     "ritual": false,
-    "description": "You cast sorcerous energy at one creature or object within range. Make a ranged attack roll against the target. On a hit, the target takes 1d8 damage of a type you choose: Acid, Cold, Fire, Lightning, Poison, Psychic, or Thunder. If you roll an 8 on a d8 for this spell, you can roll another d8, and add it to the damage. When you cast this spell, the maximum number of these d8s you can add to the spell's damage equals your spellcasting ability modifier. **Cantrip Upgrade:** The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8)."
+    "description": "You cast sorcerous energy at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 damage of a type you choose: Acid, Cold, Fire, Lightning, Poison, Psychic, or Thunder. If you roll an 8 on a d8 for this spell, you can roll another d8, and add it to the damage. When you cast this spell, the maximum number of these d8s you can add to the spell's damage equals your spellcasting ability modifier. **Cantrip Upgrade:** The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8)."
   },
   {
     "name": "Spare the Dying",
@@ -4351,7 +4351,7 @@ export const SPELLS: SpellData[] = [
     "castingTime": "1 Action",
     "range": "10 feet",
     "components": "V, S",
-    "duration": "10 Minutes",
+    "duration": "1 Minute",
     "concentration": false,
     "ritual": false,
     "description": "This spell creates a magical link between a Large or larger inanimate plant within range and another plant, at any distance, on the same plane of existence. You must have seen or touched the destination plant at least once before. For the duration, any creature can step into the target plant and exit from the destination plant by using 5 feet of movement."

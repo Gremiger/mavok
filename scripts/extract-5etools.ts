@@ -642,9 +642,12 @@ function extractBarbarianProgression() {
       featureStr = f.classFeature;
       isSubclass = !!f.gainSubclassFeature;
     }
+    // name|class|classSource|level[|featureSource] — a trailing source marks a
+    // variant from another book (e.g. "Totems|Barbarian|XPHB|3|WoW"); XPHB only.
     const parts = featureStr.split("|");
+    if (parts[4] && parts[4] !== "XPHB") continue;
     const name = parts[0];
-    const level = parseInt(parts[parts.length - 1]);
+    const level = parseInt(parts[3]);
     if (!featuresByLevel[level]) featuresByLevel[level] = [];
     featuresByLevel[level].push(isSubclass ? `[Subclass] ${name}` : name);
   }
@@ -717,9 +720,10 @@ function extractSubclasses() {
       shortName: (sc.shortName as string) || (sc.name as string),
       features: ((sc.subclassFeatures as string[]) || []).map((sf: string) => {
         const parts = sf.split("|");
+        // name|class|classSource|subclassShortName|subclassSource|level[|featureSource]
         return {
           name: parts[0],
-          level: parseInt(parts[parts.length - 1]),
+          level: parseInt(parts[5]),
         };
       }),
     }));

@@ -52,7 +52,7 @@ export const SPECIES: SpeciesData[] = [
     "name": "Human",
     "size": "Pequeño/Mediano",
     "speed": 30,
-    "description": "**Resourceful:** You gain Heroic Inspiration whenever you finish a Long Rest. **Skillful:** You gain proficiency in one skill of your choice. **Versatile:** You gain an Origin feat of your choice."
+    "description": "**Resourceful:** You gain Heroic Inspiration whenever you finish a Long Rest. **Skillful:** You gain proficiency in one skill of your choice. **Versatile:** You gain an Origin feat of your choice (see chapter 5). Skilled is recommended."
   },
   {
     "name": "Orc",
