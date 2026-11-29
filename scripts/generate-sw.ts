@@ -32,9 +32,11 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const { pathname } = new URL(event.request.url);
 
-  // Static assets: cache-first (filenames are content-hashed)
+  // Static assets: cache-first (_next filenames are content-hashed; /assets/ holds
+  // the 3D dice textures + ammo.wasm and is refreshed per deploy via STATIC_CACHE)
   if (
     pathname.startsWith("/_next/static/") ||
+    pathname.startsWith("/assets/") ||
     pathname.startsWith("/icons/") ||
     pathname === "/manifest.json"
   ) {
