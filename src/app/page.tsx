@@ -1,7 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Script from "next/script";
+import dynamic from "next/dynamic";
 import { useCharacter } from "@/hooks/useCharacter";
 import { useTheme } from "@/hooks/useTheme";
 import { useGoogleDriveAuth } from "@/hooks/useGoogleDriveAuth";
@@ -9,10 +10,6 @@ import { CharacterContext, ThemeContext, GoogleDriveContext } from "@/lib/contex
 import { initGoogleAuth } from "@/lib/googleDrive";
 import { SheetTab } from "@/components/tabs/SheetTab";
 import { CombatTab } from "@/components/tabs/CombatTab";
-import { InventoryTab } from "@/components/tabs/InventoryTab";
-import { NotesTab } from "@/components/tabs/NotesTab";
-import { EncyclopediaTab } from "@/components/tabs/EncyclopediaTab";
-import { SettingsTab } from "@/components/tabs/SettingsTab";
 import { OfflineBadge } from "@/components/OfflineBadge";
 import { DiceBoxCanvas } from "@/components/DiceBoxCanvas";
 import { QuickActionsFab } from "@/components/ui/QuickActionsFab";
@@ -27,6 +24,17 @@ import { swipeOrigin, tabDirection } from "@/lib/motion";
 import type { ReactNode } from "react";
 
 type Tab = TabId;
+
+// Heavy tabs (5etools data: spells, magic items, feats) stay out of the startup
+// bundle; they're prefetched on idle so switching stays instant and works offline.
+const loadInventory = () => import("@/components/tabs/InventoryTab").then((m) => m.InventoryTab);
+const loadNotes = () => import("@/components/tabs/NotesTab").then((m) => m.NotesTab);
+const loadEncyclopedia = () => import("@/components/tabs/EncyclopediaTab").then((m) => m.EncyclopediaTab);
+const loadSettings = () => import("@/components/tabs/SettingsTab").then((m) => m.SettingsTab);
+const InventoryTab = dynamic(loadInventory, { ssr: false });
+const NotesTab = dynamic(loadNotes, { ssr: false });
+const EncyclopediaTab = dynamic(loadEncyclopedia, { ssr: false });
+const SettingsTab = dynamic(loadSettings, { ssr: false });
 
 const TAB_ORDER: Tab[] = ["ficha", "combate", "inventario", "notas", "enciclopedia", "ajustes"];
 
@@ -72,6 +80,16 @@ export default function Home() {
         )
       )
   );
+
+  useEffect(() => {
+    const prefetch = () => [loadInventory, loadNotes, loadEncyclopedia, loadSettings].forEach((l) => l());
+    if ("requestIdleCallback" in window) {
+      const id = requestIdleCallback(prefetch, { timeout: 3000 });
+      return () => cancelIdleCallback(id);
+    }
+    const t = setTimeout(prefetch, 1500);
+    return () => clearTimeout(t);
+  }, []);
 
   // Each tab starts at the top; the leaving tab is drawn at its old offset.
   useLayoutEffect(() => {
