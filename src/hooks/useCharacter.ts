@@ -42,6 +42,7 @@ export function useCharacter(id: string = "mavok-1") {
       toast.dismiss("save-failed");
     }
     saveFailed.current = !ok;
+    if (ok) setLastSaved(Date.now());
   }, []);
 
   useEffect(() => {
@@ -68,7 +69,6 @@ export function useCharacter(id: string = "mavok-1") {
   const update = useCallback(
     (updater: (prev: Character) => Character) => {
       setCharacter((prev) => (prev ? updater(prev) : prev));
-      setLastSaved(Date.now());
     },
     []
   );
