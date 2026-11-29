@@ -305,7 +305,9 @@ export function migrateCharacterData(raw: string): { data: string; migrated: boo
 function pruneOldBackups() {
   const keys = Object.keys(localStorage).filter((k) => k.startsWith(BACKUP_PREFIX));
   if (keys.length > 5) {
-    keys.sort();
+    // Sort by the trailing timestamp: a plain string sort puts "v10_" before "v9_" and would drop the newest.
+    const ts = (k: string) => Number(k.match(/_(\d+)$/)?.[1] ?? 0);
+    keys.sort((a, b) => ts(a) - ts(b));
     for (const key of keys.slice(0, keys.length - 5)) {
       localStorage.removeItem(key);
     }

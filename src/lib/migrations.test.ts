@@ -193,3 +193,22 @@ describe("migrateCharacterData", () => {
     expect(result.inventory[1].attuned).toBe(true);
   });
 });
+
+describe("migration backup pruning", () => {
+  it("keeps the 5 newest backups even when versions cross into two digits", () => {
+    localStorage.clear();
+    // v9 backups are older than the v10+ ones; a string sort would wrongly treat "v10_" as oldest
+    const old = [1, 2, 3, 4, 5].map((i) => `mavok_backup_pre_migration_v9_${1000 + i}`);
+    for (const k of old) localStorage.setItem(k, "{}");
+    localStorage.setItem("mavok_backup_pre_migration_v10_2000", "{}");
+
+    migrateCharacterData(JSON.stringify({ ...makeV1Data(), _version: 12 }));
+
+    const kept = Object.keys(localStorage).filter((k) => k.startsWith("mavok_backup_pre_migration_"));
+    expect(kept).toHaveLength(5);
+    expect(kept).toContain("mavok_backup_pre_migration_v10_2000");
+    expect(kept).not.toContain(old[0]);
+    expect(kept).not.toContain(old[1]);
+    localStorage.clear();
+  });
+});
