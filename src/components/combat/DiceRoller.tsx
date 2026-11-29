@@ -9,10 +9,21 @@ import { toast } from "sonner";
 import { haptics, tapHaptic } from "@/lib/haptics";
 
 const QUICK_DICE = ["1d4", "1d6", "1d8", "1d10", "1d12", "1d20"];
+const HISTORY_KEY = "mavok_roll_history";
+
+function loadHistory(): DiceRoll[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export function DiceRoller() {
   const { diceRollMode } = useThemeContext();
-  const [history, setHistory] = useState<DiceRoll[]>([]);
+  // Only mounted client-side after the character loads, so localStorage is available.
+  const [history, setHistory] = useState<DiceRoll[]>(loadHistory);
   const [custom, setCustom] = useState("");
 
   async function roll(expression: string) {
@@ -24,7 +35,15 @@ export function DiceRoller() {
       if (usedFallback) {
         toast("Dados 3D no disponible, usando texto");
       }
-      setHistory((prev) => [result, ...prev].slice(0, 5));
+      setHistory((prev) => {
+        const next = [result, ...prev].slice(0, 5);
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+        } catch {
+          // storage full: history is a convenience, the roll still shows
+        }
+        return next;
+      });
       if (isD20Crit(result)) haptics.crit();
       else if (isD20Fumble(result)) haptics.fumble();
     } catch {
