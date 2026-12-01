@@ -1,9 +1,9 @@
-import { isD20Crit, isD20Fumble, type DiceRoll } from "./dice";
+import { isD20Crit, isD20Fumble, keptD20, type DiceRoll } from "./dice";
 
 /** Running tally of d20 tests (attacks, checks, saves, initiative, manual 1d20). */
 export interface RollStats {
   d20: number;
-  /** Sum of the kept d20 face (the higher one with advantage), for the average. */
+  /** Sum of the kept d20 face (higher with advantage, lower with disadvantage), for the average. */
   sum: number;
   nat20: number;
   nat1: number;
@@ -30,11 +30,12 @@ export function parseRollStats(raw: string | null): RollStats | null {
 
 /** Pure: the stats after one more roll; non-d20 rolls (damage, 2d6…) leave them as they were. */
 export function addRoll(stats: RollStats, roll: DiceRoll): RollStats {
-  if (!roll.expression.startsWith("1d20") || roll.rolls.length === 0) return stats;
+  const kept = keptD20(roll);
+  if (kept === null) return stats;
   return {
     ...stats,
     d20: stats.d20 + 1,
-    sum: stats.sum + Math.max(...roll.rolls),
+    sum: stats.sum + kept,
     nat20: stats.nat20 + (isD20Crit(roll) ? 1 : 0),
     nat1: stats.nat1 + (isD20Fumble(roll) ? 1 : 0),
   };

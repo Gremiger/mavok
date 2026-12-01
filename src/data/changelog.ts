@@ -19,6 +19,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Tarjeta del personaje como imagen para compartir o descargar",
       "Ficha imprimible rehecha: combate completo, Rage, maestrías, equipo, personaje e historia, con opción de dejar HP y usos en blanco",
       "La app carga una fuente menos al abrir",
+      "Tiradas con desventaja: elegí Ventaja o Desventaja para el próximo d20 (se cancelan entre sí, como manda la regla), con recordatorio según tus condiciones",
+      "Modo mesa: Acción, Acción adicional, Reacción y Movimiento para tachar en cada turno; se limpian al pasar de ronda",
     ],
   },
   {

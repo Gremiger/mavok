@@ -65,6 +65,9 @@ export function DiceResult({
         </>
       )}
       {label && <span className="text-muted text-xs">{label}:</span>}
+      {/^1d20(adv|dis)/.test(roll.expression) && (
+        <span className="text-muted text-xs">{roll.expression.startsWith("1d20adv") ? "ventaja" : "desventaja"}</span>
+      )}
       <span className="text-foreground">
         [{roll.rolls.join(", ")}]
         {roll.modifier !== 0 &&

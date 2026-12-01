@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { useEffects } from "@/components/effects/EffectsProvider";
 import { Swords, Dices, Maximize2 } from "lucide-react";
 import { TableMode } from "@/components/combat/TableMode";
+import { RollEdgeToggle } from "@/components/ui/RollEdgeToggle";
 import { RestModals, type RestKind } from "@/components/rest/RestModals";
 import { useCombatRound } from "@/hooks/useCombatRound";
 
@@ -87,7 +88,7 @@ export function CombatTab() {
   const healerKitLongPress = useLongPress(() => setHealerKitEditing(true));
   const [attacksView, setAttacksView] = useViewPref("attacksView");
   const [handSelectedId, setHandSelectedId] = useState<string | null>(null);
-  const [round, setRound] = useCombatRound();
+  const { round, setRound, used: turnUsed, toggleUsed: toggleTurnUsed } = useCombatRound();
   const [tableModeOpen, setTableModeOpen] = useState(false);
   const [restOpen, setRestOpen] = useState<RestKind | null>(null);
 
@@ -361,6 +362,8 @@ export function CombatTab() {
           <Maximize2 size={14} strokeWidth={1.75} /> Mesa
         </button>
       </div>
+
+      <RollEdgeToggle conditions={combat.conditions} />
 
       <div className="rule-line" />
 
@@ -776,6 +779,8 @@ export function CombatTab() {
         onClose={() => setTableModeOpen(false)}
         round={round}
         onRoundChange={setRound}
+        turnUsed={turnUsed}
+        onToggleTurnUsed={toggleTurnUsed}
         onOpenHp={() => setHpModalOpen(true)}
         rage={{
           slots,

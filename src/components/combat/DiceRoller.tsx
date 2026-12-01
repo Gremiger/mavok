@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
-import { isD20Crit, isD20Fumble, type DiceRoll } from "@/lib/dice";
+import { formatRollExpression, isD20Crit, isD20Fumble, type DiceRoll } from "@/lib/dice";
 import { rollDiceMode } from "@/lib/rollWithMode";
 import { useThemeContext } from "@/lib/context";
 import { toast } from "sonner";
@@ -124,7 +124,7 @@ export function DiceRoller() {
                 }`}
               >
                 <span>
-                  {r.expression}: [{r.rolls.join(", ")}]
+                  {formatRollExpression(r.expression)}: [{r.rolls.join(", ")}]
                   {r.modifier !== 0 &&
                     ` ${r.modifier >= 0 ? "+" : ""}${r.modifier}`}
                 </span>

@@ -1,4 +1,4 @@
-const STATIC_CACHE = "mavok-df17a2b";
+const STATIC_CACHE = "mavok-cb7dfdd";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -49,29 +49,49 @@ export function rollD20(modifier: number = 0): DiceRoll {
 
 export function rollD20WithAdvantage(modifier: number = 0): DiceRoll {
   const [d1, d2] = generateFaces(2, 20);
+  return composeEdgeRoll("adv", [d1, d2], modifier);
+}
+
+export function rollD20WithDisadvantage(modifier: number = 0): DiceRoll {
+  const [d1, d2] = generateFaces(2, 20);
+  return composeEdgeRoll("dis", [d1, d2], modifier);
+}
+
+/** Advantage keeps the higher d20, Disadvantage the lower (XPHB "Advantage"/"Disadvantage"). */
+export function composeEdgeRoll(edge: "adv" | "dis", faces: number[], modifier: number): DiceRoll {
+  const kept = edge === "adv" ? Math.max(...faces) : Math.min(...faces);
   return {
-    expression: `1d20adv${modifier >= 0 ? "+" : ""}${modifier}`,
-    rolls: [d1, d2],
+    expression: `1d20${edge}${modifier >= 0 ? "+" : ""}${modifier}`,
+    rolls: faces,
     modifier,
-    total: Math.max(d1, d2) + modifier,
+    total: kept + modifier,
     timestamp: Date.now(),
   };
 }
 
 function isD20Roll(roll: DiceRoll): boolean {
-  return roll.expression.startsWith("1d20");
+  return roll.expression.startsWith("1d20") && roll.rolls.length > 0;
+}
+
+/** "1d20adv+3" → "1d20 con ventaja +3", for history rows. */
+export function formatRollExpression(expression: string): string {
+  return expression.replace(/^1d20(adv|dis)/, (_, e) => `1d20 con ${e === "adv" ? "ventaja" : "desventaja"} `);
+}
+
+/** The d20 face that counts: the higher one with advantage, the lower with disadvantage. */
+export function keptD20(roll: DiceRoll): number | null {
+  if (!isD20Roll(roll)) return null;
+  if (roll.expression.startsWith("1d20adv")) return Math.max(...roll.rolls);
+  if (roll.expression.startsWith("1d20dis")) return Math.min(...roll.rolls);
+  return roll.rolls[0];
 }
 
 export function isD20Crit(roll: DiceRoll): boolean {
-  return isD20Roll(roll) && roll.rolls.some((r) => r === 20);
+  return keptD20(roll) === 20;
 }
 
 export function isD20Fumble(roll: DiceRoll): boolean {
-  return (
-    isD20Roll(roll) &&
-    roll.rolls.length > 0 &&
-    roll.rolls.every((r) => r === 1)
-  );
+  return keptD20(roll) === 1;
 }
 
 export async function rollDiceAsync(expression: string): Promise<DiceRoll> {

@@ -8,6 +8,14 @@ import type { RageClusterProps } from "@/components/combat/RageCluster";
 import { hpFraction } from "@/lib/hpBar";
 import { haptics, tapHaptic } from "@/lib/haptics";
 import { exhaustionPenalty } from "@/lib/exhaustion";
+import { TURN_ITEMS, type TurnItem } from "@/hooks/useCombatRound";
+
+const TURN_LABELS: Record<TurnItem, string> = {
+  action: "Acción",
+  bonus: "Adicional",
+  reaction: "Reacción",
+  move: "Movimiento",
+};
 
 /**
  * Full-screen, large-type view for a phone lying on the table: HP, AC, Rage and
@@ -18,6 +26,8 @@ export function TableMode({
   onClose,
   round,
   onRoundChange,
+  turnUsed,
+  onToggleTurnUsed,
   onOpenHp,
   rage,
   rageDamage,
@@ -29,6 +39,8 @@ export function TableMode({
   onClose: () => void;
   round: number;
   onRoundChange: (round: number) => void;
+  turnUsed: TurnItem[];
+  onToggleTurnUsed: (item: TurnItem) => void;
   onOpenHp: () => void;
   rage: RageClusterProps;
   rageDamage: number;
@@ -131,6 +143,29 @@ export function TableMode({
             </button>
           )}
         </section>
+
+        {/* This turn: tap what you've spent; "Siguiente" clears it */}
+        {round > 0 && (
+          <section className="grid grid-cols-4 gap-2" role="group" aria-label="Este turno">
+            {TURN_ITEMS.map((item) => {
+              const spent = turnUsed.includes(item);
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={spent}
+                  onClick={() => onToggleTurnUsed(item)}
+                  className={`rounded-xl h-16 px-1 flex flex-col items-center justify-center leading-tight border transition-colors ${
+                    spent ? "border-border text-muted line-through bg-surface-lo" : "border-accent text-foreground"
+                  }`}
+                >
+                  <span className="font-heading text-base">{TURN_LABELS[item]}</span>
+                  {item === "move" && <span className="font-numeric text-xs">{effectiveSpeed} ft</span>}
+                </button>
+              );
+            })}
+          </section>
+        )}
 
         {/* HP */}
         {isDying ? (

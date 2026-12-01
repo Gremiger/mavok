@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import { useCharacterContext, useThemeContext } from "@/lib/context";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { RollEdgeToggle } from "@/components/ui/RollEdgeToggle";
 import { CompactRow } from "@/components/ui/CompactRow";
 import { GhostChip } from "@/components/ui/GhostChip";
 import { DiceResult } from "@/components/ui/DiceResult";
@@ -180,6 +181,8 @@ export function SheetTab() {
       </header>
 
       {/* Atributos */}
+      <RollEdgeToggle conditions={combat.conditions} />
+
       <CollapsibleSection
         title="Atributos"
         defaultOpen
