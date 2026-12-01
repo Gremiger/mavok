@@ -51,9 +51,14 @@ export function HpModal({
       onApply(newHp, newTemp);
       if (newHp === 0 && currentHp > 0) haptics.down(); else haptics.damage();
     }
-    if (effectiveMode === "damage") toast(`-${val} HP`, { icon: "💥" });
-    else if (effectiveMode === "heal") toast(`+${val} HP`, { icon: "💚" });
-    else toast(`Temp HP: ${Math.max(tempHp, val)}`, { icon: "🛡️" });
+    // Restores the values this modal opened with; a mistyped hit is the common case.
+    const undo = {
+      label: "Deshacer",
+      onClick: () => onApply(currentHp, tempHp),
+    };
+    if (effectiveMode === "damage") toast(`-${val} HP`, { icon: "💥", action: undo });
+    else if (effectiveMode === "heal") toast(`+${val} HP`, { icon: "💚", action: undo });
+    else toast(`Temp HP: ${Math.max(tempHp, val)}`, { icon: "🛡️", action: undo });
     setAmount("");
     onClose();
   }
