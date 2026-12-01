@@ -32,7 +32,10 @@ import { exhaustionPenalty } from "@/lib/exhaustion";
 import { toggleVersatileDamage } from "@/lib/attackRoll";
 import { toast } from "sonner";
 import { useEffects } from "@/components/effects/EffectsProvider";
-import { Swords, Dices } from "lucide-react";
+import { Swords, Dices, Maximize2 } from "lucide-react";
+import { TableMode } from "@/components/combat/TableMode";
+import { RestModals, type RestKind } from "@/components/rest/RestModals";
+import { useCombatRound } from "@/hooks/useCombatRound";
 
 function baseDice(damage: string): string {
   return damage.replace(/\s*[+-]\s*\d+\s*$/, "").trim();
@@ -84,6 +87,9 @@ export function CombatTab() {
   const healerKitLongPress = useLongPress(() => setHealerKitEditing(true));
   const [attacksView, setAttacksView] = useViewPref("attacksView");
   const [handSelectedId, setHandSelectedId] = useState<string | null>(null);
+  const [round, setRound] = useCombatRound();
+  const [tableModeOpen, setTableModeOpen] = useState(false);
+  const [restOpen, setRestOpen] = useState<RestKind | null>(null);
 
   if (!character) return null;
 
@@ -301,6 +307,60 @@ export function CombatTab() {
           </button>
         </div>
       )}
+
+      {/* Round counter + table mode */}
+      <div className="stone-card rounded-xl px-3 py-2 flex items-center gap-2">
+        {round > 0 ? (
+          <>
+            <span className="font-heading italic text-sm text-muted">Ronda</span>
+            <span className="font-numeric font-black text-2xl leading-none min-w-[2ch]">{round}</span>
+            <button
+              type="button"
+              aria-label="Ronda anterior"
+              onClick={() => setRound(round - 1)}
+              className="w-8 h-8 rounded-lg border border-border text-muted flex items-center justify-center"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              onClick={() => setRound(round + 1)}
+              className="px-3 h-8 rounded-lg btn-primary font-heading text-sm active:scale-95 transition-transform"
+            >
+              Siguiente
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const last = round;
+                setRound(0);
+                toast(`Combate terminado en la ronda ${last}`, {
+                  action: { label: "Deshacer", onClick: () => setRound(last) },
+                });
+              }}
+              className="px-2 h-8 text-sm text-muted underline underline-offset-2"
+            >
+              Fin
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setRound(1)}
+            className="font-heading text-sm text-accent"
+          >
+            Empezar combate · ronda 1
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setTableModeOpen(true)}
+          aria-label="Modo mesa"
+          className="ml-auto shrink-0 whitespace-nowrap flex items-center gap-1.5 px-2 h-8 rounded-lg border border-border text-sm text-muted"
+        >
+          <Maximize2 size={14} strokeWidth={1.75} /> Mesa
+        </button>
+      </div>
 
       <div className="rule-line" />
 
@@ -690,6 +750,44 @@ export function CombatTab() {
         <DiceRoller />
       </CollapsibleSection>
       </div>
+
+      {/* Rest — the same modals as in Ajustes */}
+      <CollapsibleSection title="Descanso">
+        <div className="space-y-2">
+          <CompactRow
+            onClick={() => setRestOpen("short")}
+            name={<span className="font-heading text-accent">Descanso corto</span>}
+            meta="Gastar dados de golpe · Recuperar 1 Rage"
+            right={null}
+          />
+          <CompactRow
+            onClick={() => setRestOpen("long")}
+            name={<span className="font-heading text-accent">Descanso largo</span>}
+            meta="Recuperar HP, rage, dados de golpe"
+            right={null}
+          />
+        </div>
+      </CollapsibleSection>
+
+      <RestModals open={restOpen} onClose={() => setRestOpen(null)} />
+
+      <TableMode
+        open={tableModeOpen}
+        onClose={() => setTableModeOpen(false)}
+        round={round}
+        onRoundChange={setRound}
+        onOpenHp={() => setHpModalOpen(true)}
+        rage={{
+          slots,
+          active: rageActive,
+          onToggleSlot: toggleRageSlot,
+          onToggleActive: toggleRageActive,
+        }}
+        rageDamage={rageDamage}
+        displayAc={displayAc}
+        effectiveSpeed={effectiveSpeed}
+        isDying={isDying}
+      />
 
       {/* HP Modal */}
       <HpModal
