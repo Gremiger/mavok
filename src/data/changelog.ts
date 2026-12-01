@@ -7,6 +7,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v14",
+    date: "2026-12-01",
+    title: "Modo mesa y ficha imprimible",
+    summary: [
+      "Modo mesa: HP, CA, Rage y ronda en grande, con la pantalla siempre encendida",
+      "Contador de rondas en Combate que se conserva al recargar",
+      "Deshacer daño, curación y HP temporales desde el aviso",
+      "Descansos corto y largo también desde Combate",
+      "Estadísticas de tiradas de d20: promedio, nat 20 y nat 1",
+      "Tarjeta del personaje como imagen para compartir o descargar",
+      "Ficha imprimible rehecha: combate completo, Rage, maestrías, equipo, personaje e historia, con opción de dejar HP y usos en blanco",
+      "La app carga una fuente menos al abrir",
+    ],
+  },
+  {
     version: "v13",
     date: "2026-11-29",
     title: "Más rápida y más segura",
