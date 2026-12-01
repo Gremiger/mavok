@@ -8,10 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { CompactRow } from "@/components/ui/CompactRow";
 import { Tag } from "@/components/ui/Tag";
-import { spendHitDie as computeHitDieSpend } from "@/lib/hitDice";
-import { abilityModifier } from "@/lib/utils";
 import { toast } from "sonner";
-import { useEffects } from "@/components/effects/EffectsProvider";
 import {
   exportCharacterJSON,
   exportInventoryCSV,
@@ -23,6 +20,14 @@ import {
   isRunningAsStandalonePWA,
   type DriveFile,
 } from "@/lib/googleDrive";
+import {
+  canShareFile,
+  downloadFile,
+  renderShareCard,
+  shareFile,
+  type ShareCard,
+} from "@/lib/shareCard";
+import { RestModals, type RestKind } from "@/components/rest/RestModals";
 import { LevelUpFlow } from "@/components/levelup/LevelUpFlow";
 import { WeaponMasteryModal } from "@/components/settings/WeaponMasteryModal";
 import { QuickActionsPicker } from "@/components/ui/QuickActionsPicker";
@@ -40,7 +45,6 @@ export function SettingsTab() {
     character,
     lastSaved,
     update,
-    updateCombat,
     updateMeta,
     updateQuickActions,
   } = useCharacterContext();
@@ -58,15 +62,13 @@ export function SettingsTab() {
     motionStyle,
     setMotionStyle,
   } = useThemeContext();
-  const { play } = useEffects();
-  const [shortRestOpen, setShortRestOpen] = useState(false);
-  const [longRestOpen, setLongRestOpen] = useState(false);
+  const [restOpen, setRestOpen] = useState<RestKind | null>(null);
+  const [shareCard, setShareCard] = useState<ShareCard | null>(null);
   const [importPreview, setImportPreview] = useState<{
     name: string;
     level: number;
     data: ReturnType<typeof JSON.parse>;
   } | null>(null);
-  const [shortRestLog, setShortRestLog] = useState<string[]>([]);
   const [levelUpOpen, setLevelUpOpen] = useState(false);
   const [levelUpDryRun, setLevelUpDryRun] = useState(false);
   const [weaponMasteryOpen, setWeaponMasteryOpen] = useState(false);
@@ -85,7 +87,6 @@ export function SettingsTab() {
 
   if (!character) return null;
 
-  const conMod = abilityModifier(character.attributes.con);
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
   async function handleDriveRestore(file: DriveFile) {
@@ -96,72 +97,6 @@ export function SettingsTab() {
       level: data.meta?.level || 0,
       data,
     });
-  }
-
-  async function spendHitDie() {
-    const result = await computeHitDieSpend(character!.combat, conMod);
-    if (!result) return;
-    updateCombat(result.combat);
-    setShortRestLog((prev) => [
-      `1d12+${conMod} = ${result.rollTotal} → ${result.healing} HP (${result.combat.currentHp}/${character!.combat.maxHp})`,
-      ...prev,
-    ]);
-    toast(`+${result.healing} HP curados`, { icon: "💚" });
-  }
-
-  function applyLongRest() {
-    const hitDiceRecovery = Math.max(
-      1,
-      Math.floor(character!.combat.hitDice.total / 2)
-    );
-    updateCombat({
-      currentHp: character!.combat.maxHp,
-      tempHp: 0,
-      hitDice: {
-        ...character!.combat.hitDice,
-        remaining: Math.min(
-          character!.combat.hitDice.remaining + hitDiceRecovery,
-          character!.combat.hitDice.total
-        ),
-      },
-      deathSaves: { successes: 0, failures: 0 },
-      conditions: [],
-      exhaustionLevel: Math.max(0, character!.combat.exhaustionLevel - 1),
-    });
-    update((c) => ({
-      ...c,
-      weaponMasteryUsedThisRest: false,
-      resources: {
-        ...c.resources,
-        rpiRages: {
-          ...c.resources.rpiRages,
-          remaining: c.resources.rpiRages.total,
-          active: false,
-          slots: Array(c.resources.rpiRages.total).fill(true),
-        },
-        stoneEndurance: {
-          ...c.resources.stoneEndurance,
-          remaining: c.resources.stoneEndurance.total,
-        },
-      },
-      inventory: c.inventory.map((item) =>
-        item.grantedAction?.charges
-          ? {
-              ...item,
-              grantedAction: {
-                ...item.grantedAction,
-                charges: {
-                  ...item.grantedAction.charges,
-                  remaining: item.grantedAction.charges.total,
-                },
-              },
-            }
-          : item
-      ),
-    }));
-    setLongRestOpen(false);
-    toast.success("Descanso largo completado");
-    play("long-rest");
   }
 
   async function handleImport(file: File) {
@@ -326,16 +261,13 @@ export function SettingsTab() {
       <CollapsibleSection title="Descanso" defaultOpen>
         <div className="space-y-2">
           <CompactRow
-            onClick={() => {
-              setShortRestLog([]);
-              setShortRestOpen(true);
-            }}
+            onClick={() => setRestOpen("short")}
             name={<span className="font-heading text-accent">Descanso corto</span>}
             meta="Gastar dados de golpe · Recuperar 1 Rage"
             right={null}
           />
           <CompactRow
-            onClick={() => setLongRestOpen(true)}
+            onClick={() => setRestOpen("long")}
             name={<span className="font-heading text-accent">Descanso largo</span>}
             meta="Recuperar HP, rage, dados de golpe"
             right={null}
@@ -426,6 +358,17 @@ export function SettingsTab() {
           <CompactRow onClick={() => fileInputRef.current?.click()} name="Importar datos (JSON)" right={null} />
           <CompactRow onClick={() => exportInventoryCSV(character.inventory)} name="Exportar inventario (CSV)" right={null} />
           <CompactRow onClick={() => exportQuickNotes(character.notes.quick)} name="Exportar notas rápidas (TXT)" right={null} />
+          <CompactRow
+            onClick={async () => {
+              try {
+                setShareCard(await renderShareCard(character));
+              } catch {
+                toast.error("No se pudo crear la tarjeta");
+              }
+            }}
+            name="Compartir tarjeta del personaje (imagen)"
+            right={null}
+          />
           <Link
             href="/print"
             className="block w-full p-3 bg-card rounded-lg border border-border text-left text-sm"
@@ -623,139 +566,44 @@ export function SettingsTab() {
         </p>
       </div>
 
-      {/* Short Rest Modal */}
+      <RestModals open={restOpen} onClose={() => setRestOpen(null)} />
+
       <Modal
-        open={shortRestOpen}
-        onClose={() => setShortRestOpen(false)}
-        title="Descanso corto"
+        open={!!shareCard}
+        onClose={() => {
+          if (shareCard) URL.revokeObjectURL(shareCard.url);
+          setShareCard(null);
+        }}
+        title="Tarjeta del personaje"
       >
-        <div className="space-y-3">
-          <div className="text-center">
-            <span className="text-sm">HP: </span>
-            <span className="font-numeric text-accent text-lg">
-              {character.combat.currentHp}/{character.combat.maxHp}
-            </span>
-          </div>
-          <div className="text-center">
-            <span className="text-sm">Dados de golpe: </span>
-            <span className="font-numeric text-accent">
-              {character.combat.hitDice.remaining}/
-              {character.combat.hitDice.total}
-            </span>
-          </div>
-
-          <button
-            onClick={spendHitDie}
-            disabled={
-              character.combat.hitDice.remaining <= 0 ||
-              character.combat.currentHp >= character.combat.maxHp
-            }
-            className="w-full py-3 btn-primary rounded-lg font-heading disabled:opacity-50 active:scale-95 transition-transform"
-          >
-            Gastar dado de golpe (1d12+{conMod})
-          </button>
-
-          {shortRestLog.length > 0 && (
-            <div className="space-y-1">
-              {shortRestLog.map((log, i) => (
-                <p
-                  key={i}
-                  className={`text-xs ${i === 0 ? "text-foreground" : "text-muted"}`}
+        {shareCard && (
+          <div className="space-y-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
+            <img src={shareCard.url} alt={`Tarjeta de ${character.meta.name}`} className="w-full rounded-xl border border-border" />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => downloadFile(shareCard.file, shareCard.url)}
+                className="flex-1 py-2 text-sm border border-border rounded-lg text-muted"
+              >
+                Descargar
+              </button>
+              {canShareFile(shareCard.file) && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if ((await shareFile(shareCard.file, character.meta.name)) === "failed") {
+                      toast.error("No se pudo compartir; probá Descargar");
+                    }
+                  }}
+                  className="flex-1 py-2 btn-primary rounded-lg font-heading active:scale-95 transition-transform"
                 >
-                  {log}
-                </p>
-              ))}
+                  Compartir
+                </button>
+              )}
             </div>
-          )}
-
-          <button
-            onClick={() => {
-              // XPHB: regain 1 Rage use on short rest
-              const rages = character.resources.rpiRages;
-              if (rages.remaining < rages.total) {
-                const newRemaining = Math.min(rages.remaining + 1, rages.total);
-                const newSlots = rages.slots.map((s, i) => i < newRemaining ? true : s);
-                update((c) => ({
-                  ...c,
-                  resources: {
-                    ...c.resources,
-                    rpiRages: {
-                      ...c.resources.rpiRages,
-                      remaining: newRemaining,
-                      slots: newSlots,
-                    },
-                  },
-                }));
-                toast("Rage +1 recuperado", { icon: "🔥" });
-              }
-              update((c) => ({
-                ...c,
-                inventory: c.inventory.map((item) =>
-                  item.grantedAction?.charges?.recharge === "short"
-                    ? {
-                        ...item,
-                        grantedAction: {
-                          ...item.grantedAction,
-                          charges: {
-                            ...item.grantedAction.charges,
-                            remaining: item.grantedAction.charges.total,
-                          },
-                        },
-                      }
-                    : item
-                ),
-              }));
-              setShortRestOpen(false);
-              play("short-rest");
-            }}
-            className="w-full py-2 text-sm text-muted border border-border rounded-lg"
-          >
-            Terminar descanso
-          </button>
-        </div>
-      </Modal>
-
-      {/* Long Rest Modal */}
-      <Modal
-        open={longRestOpen}
-        onClose={() => setLongRestOpen(false)}
-        title="Descanso largo"
-      >
-        <div className="space-y-3">
-          <p className="text-sm">Se restaurará:</p>
-          <ul className="text-sm space-y-1">
-            <li>
-              HP → {character.combat.maxHp}/{character.combat.maxHp}
-            </li>
-            <li>
-              Rage → {character.resources.rpiRages.total}/
-              {character.resources.rpiRages.total}
-            </li>
-            <li>
-              {"Stone's Endurance"} → {character.resources.stoneEndurance.total}/{character.resources.stoneEndurance.total}
-            </li>
-            <li>
-              Dados de golpe: +
-              {Math.max(1, Math.floor(character.combat.hitDice.total / 2))}
-            </li>
-            <li>Death saves → reset</li>
-            <li>Condiciones → eliminadas</li>
-          </ul>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setLongRestOpen(false)}
-              className="flex-1 py-2 text-sm border border-border rounded-lg text-muted"
-            >
-              Cancelar
-            </button>
-            <button
-              onClick={applyLongRest}
-              className="flex-1 py-2 btn-primary rounded-lg font-heading active:scale-95 transition-transform"
-            >
-              Confirmar
-            </button>
           </div>
-        </div>
+        )}
       </Modal>
 
       {/* Level Up Flow */}
