@@ -1,12 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import { isD20Crit, isD20Fumble, type DiceRoll } from "@/lib/dice";
 import { rollDiceMode } from "@/lib/rollWithMode";
 import { useThemeContext } from "@/lib/context";
 import { toast } from "sonner";
 import { haptics, tapHaptic } from "@/lib/haptics";
+import {
+  getRollStatsSnapshot,
+  parseRollStats,
+  resetRollStats,
+  restoreRollStats,
+  subscribeRollStats,
+} from "@/lib/rollStats";
 
 const QUICK_DICE = ["1d4", "1d6", "1d8", "1d10", "1d12", "1d20"];
 const HISTORY_KEY = "mavok_roll_history";
@@ -25,6 +32,9 @@ export function DiceRoller() {
   // Only mounted client-side after the character loads, so localStorage is available.
   const [history, setHistory] = useState<DiceRoll[]>(loadHistory);
   const [custom, setCustom] = useState("");
+  const stats = parseRollStats(
+    useSyncExternalStore(subscribeRollStats, getRollStatsSnapshot, () => null)
+  );
 
   async function roll(expression: string) {
     try {
@@ -132,6 +142,45 @@ export function DiceRoller() {
               </motion.div>
             );
           })}
+        </div>
+      )}
+
+      {stats && stats.d20 > 0 && (
+        <div className="border-t border-border pt-2 space-y-1">
+          <div className="flex items-baseline justify-between">
+            <span className="font-heading italic text-sm text-muted">
+              Tiradas de d20 desde el {new Date(stats.since).toLocaleDateString("es")}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const prev = getRollStatsSnapshot();
+                resetRollStats();
+                toast("Estadísticas reiniciadas", {
+                  action: {
+                    label: "Deshacer",
+                    onClick: () => restoreRollStats(prev),
+                  },
+                });
+              }}
+              className="text-xs text-muted underline underline-offset-2"
+            >
+              Reiniciar
+            </button>
+          </div>
+          <dl className="grid grid-cols-4 gap-2 text-center">
+            {[
+              ["Tiradas", stats.d20],
+              ["Promedio", (stats.sum / stats.d20).toFixed(1)],
+              ["Nat 20", stats.nat20],
+              ["Nat 1", stats.nat1],
+            ].map(([label, value]) => (
+              <div key={label} className="stone-card rounded-lg py-1.5">
+                <dd className="font-numeric text-lg text-accent leading-tight">{value}</dd>
+                <dt className="text-xs text-muted">{label}</dt>
+              </div>
+            ))}
+          </dl>
         </div>
       )}
     </div>

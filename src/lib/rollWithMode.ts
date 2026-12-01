@@ -6,6 +6,7 @@ import {
   type DiceRoll,
 } from "./dice";
 import { roll3D, scheduleHide } from "./diceBox";
+import { recordRoll } from "./rollStats";
 import type { AppSettings } from "./types";
 
 export interface RollWithModeResult {
@@ -13,7 +14,20 @@ export interface RollWithModeResult {
   usedFallback: boolean;
 }
 
+// Every roll in the app goes through these two functions, so stats are recorded here.
+function tracked(result: RollWithModeResult): RollWithModeResult {
+  recordRoll(result.roll);
+  return result;
+}
+
 export async function rollDiceMode(
+  expression: string,
+  mode: AppSettings["diceRollMode"]
+): Promise<RollWithModeResult> {
+  return tracked(await rollDiceModeUntracked(expression, mode));
+}
+
+async function rollDiceModeUntracked(
   expression: string,
   mode: AppSettings["diceRollMode"]
 ): Promise<RollWithModeResult> {
@@ -41,6 +55,13 @@ export async function rollD20Mode(
 }
 
 export async function rollD20WithAdvantageMode(
+  modifier: number,
+  mode: AppSettings["diceRollMode"]
+): Promise<RollWithModeResult> {
+  return tracked(await rollD20WithAdvantageModeUntracked(modifier, mode));
+}
+
+async function rollD20WithAdvantageModeUntracked(
   modifier: number,
   mode: AppSettings["diceRollMode"]
 ): Promise<RollWithModeResult> {
