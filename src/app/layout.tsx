@@ -14,7 +14,7 @@ const fell = IM_Fell_English({
 
 const spectral = Spectral({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "600"],
   style: ["normal", "italic"],
   variable: "--font-spectral",
   display: "swap",
