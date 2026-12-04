@@ -18,6 +18,7 @@ import { StandardActionsModal } from "@/components/combat/StandardActionsModal";
 import { AttackFormModal } from "@/components/combat/AttackFormModal";
 import { GrantedActionCard } from "@/components/combat/GrantedActionCard";
 import { WeaponHand } from "@/components/combat/WeaponHand";
+import { WeaponRadial } from "@/components/combat/WeaponRadial";
 import { ViewToggle } from "@/components/ui/ViewToggle";
 import { useViewPref } from "@/hooks/useViewPref";
 import { CONDITIONS } from "@/data/conditions";
@@ -494,15 +495,25 @@ export function CombatTab() {
             <ViewToggle
               value={attacksView}
               options={[
-                { value: "hand", label: "Mano" },
                 { value: "list", label: "Lista" },
+                { value: "hand", label: "Mano" },
+                { value: "radial", label: "Radial" },
               ]}
               onChange={setAttacksView}
             />
           ) : undefined
         }
       >
-        {showHand ? (
+        {attacksView === "radial" && attacks.length >= 2 ? (
+          (() => {
+            const current = attacks.find((a) => a.id === handSelectedId) ?? attacks[0];
+            return (
+              <WeaponRadial attacks={attacks} selectedId={current.id} onSelect={setHandSelectedId}>
+                {renderAttackRow(current, attacks.indexOf(current))}
+              </WeaponRadial>
+            );
+          })()
+        ) : showHand ? (
           <>
             <WeaponHand attacks={attacks} selectedId={handSelectedId} onSelect={setHandSelectedId} />
             {handSelected && renderAttackRow(handSelected, attacks.indexOf(handSelected))}

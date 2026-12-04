@@ -16,6 +16,10 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Ficha: el retrato reacciona al combate: arde en Rage, muestra zarpazos al estar malherido, se apaga en 0 HP y se desgasta con la Exhaustion",
       "Ficha: un anillo de runas alrededor del retrato, una grabada por nivel; las de los niveles 3, 5, 11 y 20 brillan, y en Rage arden todas",
       "Dados: agitá el teléfono para repetir la última tirada (actívalo en Dados)",
+      "Ficha: elegí una CD y la próxima prueba o salvación se tira en grande: el d20, cada bonificador sumándose y el sello de ÉXITO o FALLO",
+      "Ataques en vista Radial: solo el arma elegida con Hit y Dmg; su ícono abre una rueda con todas tus armas (tocá una, o mantené, deslizá y soltá)",
+      "Mano de armas más abierta y fácil de tocar: se adapta al ancho del teléfono y cada carta se elige tocando la parte que se ve",
+      "Modo mesa: el scroll ya no arrastra la página de costado",
     ],
   },
   {

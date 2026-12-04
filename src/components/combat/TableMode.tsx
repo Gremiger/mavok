@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X, Flame, Minus, Swords } from "lucide-react";
 import { RollEdgeToggle } from "@/components/ui/RollEdgeToggle";
 import { useCharacterContext } from "@/lib/context";
@@ -96,12 +97,15 @@ export function TableMode({
   if (!open || !character) return null;
   const { combat, meta } = character;
 
-  return (
+  // Portalled to <body>: inside the tabs it sat under a transformed, x-draggable
+  // container, which re-anchors position:fixed and turned vertical scrolls into
+  // sideways drags of the whole page.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Modo mesa"
-      className="fixed inset-0 bg-background overflow-y-auto overscroll-contain landscape:overflow-hidden"
+      className="fixed inset-0 bg-background overflow-y-auto overscroll-contain touch-pan-y landscape:overflow-hidden"
       style={{ zIndex: 90 }}
     >
       {/* Landscape (phone lying sideways): two columns that scroll on their own. */}
@@ -306,6 +310,7 @@ export function TableMode({
         )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

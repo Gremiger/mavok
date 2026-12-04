@@ -11,6 +11,7 @@ import { FeatsBrowserModal } from "@/components/sheet/FeatsBrowserModal";
 import { Markdown } from "@/components/ui/Markdown";
 import { Zap } from "lucide-react";
 import { Portrait, portraitState, PORTRAIT_CAPTION } from "@/components/sheet/Portrait";
+import { DramaticCheck, withRemainder, type CheckPart, type DramaticCheckData } from "@/components/sheet/DramaticCheck";
 import { splitNameHighlight } from "@/lib/nameHighlight";
 import type { AbilityScore } from "@/lib/types";
 import type { DiceRoll } from "@/lib/dice";
@@ -51,6 +52,10 @@ export function SheetTab() {
   const ABILITY_ORDER: AbilityScore[] = ["str", "dex", "con", "int", "wis", "cha"];
 
   const clearRoll = useCallback(() => setActiveRoll(null), []);
+  // One-shot DC: the next check or save rolled here is staged against it.
+  const [dc, setDc] = useState<number | null>(null);
+  const [drama, setDrama] = useState<DramaticCheckData | null>(null);
+  const closeDrama = useCallback(() => setDrama(null), []);
 
   if (!character) return null;
 
@@ -77,10 +82,23 @@ export function SheetTab() {
   const passiveInvestigation = 10 + skillTotal(character, 'investigation');
   const nameParts = splitNameHighlight(meta.name);
 
+  const exhaustion: CheckPart = { label: "Exhaustion", value: exhaustionPenalty(combat.exhaustionLevel) };
+  const prof = (on: boolean): CheckPart => ({ label: "Competencia", value: on ? meta.proficiencyBonus : 0 });
+
+  function show(key: string, label: string, result: DiceRoll, known: CheckPart[]) {
+    setActiveRoll({ key, roll: result });
+    if (dc === null) return;
+    setDrama({ label, dc, roll: result, parts: withRemainder(result.modifier, known) });
+    setDc(null);
+  }
+
   async function rollAbility(ab: AbilityScore) {
     const mod = abilityModifier(attributes[ab]) + exhaustionPenalty(combat.exhaustionLevel);
     const { roll: result } = await rollD20Mode(mod, diceRollMode);
-    setActiveRoll({ key: `ability-${ab}`, roll: result });
+    show(`ability-${ab}`, `Prueba de ${abilityName(ab)}`, result, [
+      { label: abilityLabel(ab), value: abilityModifier(attributes[ab]) },
+      exhaustion,
+    ]);
   }
 
   async function rollSave(ab: AbilityScore) {
@@ -89,13 +107,22 @@ export function SheetTab() {
       ab === "dex" && hasDangerSense
         ? await rollD20WithAdvantageMode(total, diceRollMode)
         : await rollD20Mode(total, diceRollMode);
-    setActiveRoll({ key: `save-${ab}`, roll: result });
+    show(`save-${ab}`, `Salvación de ${abilityName(ab)}`, result, [
+      { label: abilityLabel(ab), value: abilityModifier(attributes[ab]) },
+      prof(!!savingThrows[ab]?.proficient),
+      exhaustion,
+    ]);
   }
 
   async function rollSkill(key: string) {
     const total = skillTotal(character!, key) + exhaustionPenalty(combat.exhaustionLevel);
     const { roll: result } = await rollD20Mode(total, diceRollMode);
-    setActiveRoll({ key: `skill-${key}`, roll: result });
+    const skill = skills[key];
+    show(`skill-${key}`, skillLabel(key), result, [
+      { label: abilityLabel(skill.attribute), value: abilityModifier(attributes[skill.attribute]) },
+      prof(!!skill.proficient),
+      exhaustion,
+    ]);
   }
 
   async function rollSkillStr(key: string) {
@@ -106,7 +133,11 @@ export function SheetTab() {
       (skill?.proficient ? meta.proficiencyBonus : 0) +
       exhaustionPenalty(combat.exhaustionLevel);
     const { roll: result } = await rollD20Mode(total, diceRollMode);
-    setActiveRoll({ key: `skill-str-${key}`, roll: result });
+    show(`skill-str-${key}`, `${skillLabel(key)} (FUE)`, result, [
+      { label: "FUE", value: strMod },
+      prof(!!skill?.proficient),
+      exhaustion,
+    ]);
   }
 
   function renderSkillRow(
@@ -187,6 +218,35 @@ export function SheetTab() {
 
       {/* Atributos */}
       <RollEdgeToggle conditions={combat.conditions} />
+      <div className="flex items-center gap-2 mt-2" role="group" aria-label="CD de la próxima prueba">
+        <span className="font-heading italic text-sm text-muted shrink-0">Contra CD</span>
+        {[10, 12, 15, 18, 20].map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={dc === n}
+            onClick={() => setDc(dc === n ? null : n)}
+            className={`flex-1 h-8 rounded-lg border text-sm font-numeric transition-colors ${
+              dc === n ? "border-accent bg-accent text-background" : "border-border text-muted"
+            }`}
+          >
+            {n}
+          </button>
+        ))}
+        <input
+          type="number"
+          inputMode="numeric"
+          aria-label="Otra CD"
+          placeholder="…"
+          value={dc !== null && ![10, 12, 15, 18, 20].includes(dc) ? dc : ""}
+          onChange={(e) => setDc(e.target.value ? Math.max(1, Math.min(40, Number(e.target.value))) : null)}
+          className="w-12 h-8 rounded-lg border border-border bg-background text-center text-sm font-numeric"
+        />
+      </div>
+      {dc !== null && (
+        <p className="text-xs text-accent mt-1">La próxima prueba o salvación se tira contra CD {dc}.</p>
+      )}
+      <DramaticCheck check={drama} onClose={closeDrama} />
 
       <CollapsibleSection
         title="Atributos"
