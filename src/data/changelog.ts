@@ -21,6 +21,12 @@ export const CHANGELOG: ChangelogEntry[] = [
       "La app carga una fuente menos al abrir",
       "Tiradas con desventaja: elegí Ventaja o Desventaja para el próximo d20 (se cancelan entre sí, como manda la regla), con recordatorio según tus condiciones",
       "Modo mesa: Acción, Acción adicional, Reacción y Movimiento para tachar en cada turno; se limpian al pasar de ronda",
+      "Modo mesa: atacá desde ahí (Hit y Dmg, con dados 3D visibles), Reckless Attack y Ventaja/Desventaja; activar la Rage tacha la Acción adicional y muestra sus efectos (daño, resistencias, ventaja de FUE y cómo extenderla), igual que en Combate",
+      "Reckless Attack se apaga solo al pasar de ronda (dura hasta el inicio de tu próximo turno)",
+      "Activar la Rage gasta un uso (con Deshacer) y no deja activarla sin usos",
+      "Carta de maestría: al tirar Hit con un arma con maestría aparece qué hace (Topple, Vex…), cuándo aplica y su CD",
+      "Modo mesa: cuenta las rondas de Rage y avisa al pasar los 10 minutos",
+      "Modo mesa en horizontal: dos columnas, vida y Rage a un lado, ataques al otro",
     ],
   },
   {

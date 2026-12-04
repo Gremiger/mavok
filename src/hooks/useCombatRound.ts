@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 
 const ROUND_KEY = "mavok_combat_round";
 const USED_KEY = "mavok_turn_used";
+const RAGE_KEY = "mavok_rage_start_round";
 
 export const TURN_ITEMS = ["action", "bonus", "reaction", "move"] as const;
 export type TurnItem = (typeof TURN_ITEMS)[number];
@@ -39,6 +40,8 @@ export function useCombatRound() {
     return Number.isInteger(n) && n > 0 ? n : 0;
   });
   const [used, setUsed] = useState<TurnItem[]>(loadUsed);
+  // Round the current Rage began in (0 = unknown: not raging, or raged outside combat).
+  const [rageStart, setRageStartState] = useState(() => Number(localStorage.getItem(RAGE_KEY)) || 0);
 
   const setRound = useCallback((next: number) => {
     const value = Math.max(0, Math.floor(next));
@@ -46,6 +49,15 @@ export function useCombatRound() {
     setUsed([]);
     store(ROUND_KEY, value > 0 ? String(value) : null);
     store(USED_KEY, null);
+    if (value === 0) {
+      setRageStartState(0);
+      store(RAGE_KEY, null);
+    }
+  }, []);
+
+  const setRageStart = useCallback((r: number) => {
+    setRageStartState(r);
+    store(RAGE_KEY, r > 0 ? String(r) : null);
   }, []);
 
   const toggleUsed = useCallback((item: TurnItem) => {
@@ -56,5 +68,5 @@ export function useCombatRound() {
     });
   }, []);
 
-  return { round, setRound, used, toggleUsed };
+  return { round, setRound, used, toggleUsed, rageStart, setRageStart };
 }

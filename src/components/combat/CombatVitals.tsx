@@ -6,7 +6,7 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { StatBadge } from "@/components/ui/StatBadge";
 import { useEffects } from "@/components/effects/EffectsProvider";
 import { particleSpread } from "@/lib/motion";
-import { RageCluster, type RageClusterProps } from "@/components/combat/RageCluster";
+import { RageCluster, type RageClusterProps, RageEffects } from "@/components/combat/RageCluster";
 import { DeathSaves } from "@/components/combat/DeathSaves";
 import { RageFlames } from "@/components/combat/RageFlames";
 import { DiceResult } from "@/components/ui/DiceResult";
@@ -216,14 +216,7 @@ export function CombatVitals({
       </div>
 
       {rage.active && (
-        <div className="relative mt-2.5 pt-2 border-t border-cord/30 text-xs leading-relaxed text-foreground/85">
-          <span className="text-accent font-semibold">
-            <span className="font-numeric">{rageDamage}</span> daño
-          </span> · Resistencia
-          Bludgeoning/Piercing/Slashing · Ventaja FUE checks/saves
-          <br />
-          Extiende: ataca · fuerza salvación · Bonus Action · No concentración ni hechizos
-        </div>
+        <RageEffects rageDamage={rageDamage} className="relative mt-2.5 pt-2 border-t border-cord/30 text-xs" />
       )}
 
       <div className="relative flex items-center justify-around gap-1.5 mt-2.5 pt-2 border-t border-border/40">

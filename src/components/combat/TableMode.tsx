@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
-import { X, Flame, Minus } from "lucide-react";
+import { useEffect, type ReactNode } from "react";
+import { X, Flame, Minus, Swords } from "lucide-react";
+import { RollEdgeToggle } from "@/components/ui/RollEdgeToggle";
 import { useCharacterContext } from "@/lib/context";
 import { DeathSaves } from "@/components/combat/DeathSaves";
-import type { RageClusterProps } from "@/components/combat/RageCluster";
+import { RageEffects, type RageClusterProps } from "@/components/combat/RageCluster";
 import { hpFraction } from "@/lib/hpBar";
 import { haptics, tapHaptic } from "@/lib/haptics";
 import { exhaustionPenalty } from "@/lib/exhaustion";
@@ -34,6 +35,9 @@ export function TableMode({
   displayAc,
   effectiveSpeed,
   isDying,
+  rageRounds,
+  attacks,
+  reckless,
 }: {
   open: boolean;
   onClose: () => void;
@@ -47,6 +51,11 @@ export function TableMode({
   displayAc: number;
   effectiveSpeed: number;
   isDying: boolean;
+  /** Rounds the current Rage has lasted (0 = not counted). */
+  rageRounds: number;
+  /** The attack rows, already wired by CombatTab (Hit/Dmg roll from here too). */
+  attacks: ReactNode;
+  reckless?: { active: boolean; onToggle: () => void };
 }) {
   const { character, updateCombat } = useCharacterContext();
 
@@ -92,11 +101,12 @@ export function TableMode({
       role="dialog"
       aria-modal="true"
       aria-label="Modo mesa"
-      className="fixed inset-0 bg-background overflow-y-auto overscroll-contain"
+      className="fixed inset-0 bg-background overflow-y-auto overscroll-contain landscape:overflow-hidden"
       style={{ zIndex: 90 }}
     >
-      <div className="mx-auto max-w-md min-h-dvh flex flex-col gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-center justify-between">
+      {/* Landscape (phone lying sideways): two columns that scroll on their own. */}
+      <div className="mx-auto max-w-md min-h-dvh flex flex-col gap-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] landscape:max-w-5xl landscape:h-dvh landscape:min-h-0 landscape:grid landscape:grid-cols-2 landscape:grid-rows-[auto_1fr] landscape:gap-x-6 landscape:pb-0">
+        <div className="flex items-center justify-between landscape:col-span-2">
           <span className="font-heading italic text-muted">Modo mesa · {meta.name}</span>
           <button
             type="button"
@@ -108,6 +118,7 @@ export function TableMode({
           </button>
         </div>
 
+<div className="flex flex-col gap-4 landscape:min-h-0 landscape:overflow-y-auto landscape:pb-6">
         {/* Round */}
         <section className="stone-card rounded-2xl p-3 flex items-center gap-3">
           {round > 0 ? (
@@ -186,7 +197,7 @@ export function TableMode({
             className={`${rage.active ? "stone-card-raging" : "stone-card"} rounded-2xl p-4 text-left active:scale-[0.98] transition-transform`}
           >
             <span className="block font-heading italic text-muted">Puntos de golpe · tocá para cambiar</span>
-            <span className="block font-numeric font-black text-[6rem] leading-[0.9] tracking-tight">
+            <span className="block font-numeric font-black text-[6rem] landscape:text-[4.5rem] leading-[0.9] tracking-tight">
               {combat.currentHp}
               <span className="text-4xl font-semibold text-muted"> / {combat.maxHp}</span>
             </span>
@@ -219,15 +230,20 @@ export function TableMode({
             type="button"
             aria-pressed={rage.active}
             onClick={() => {
-              if (!rage.active) haptics.rage();
+              if (!rage.active) {
+                haptics.rage();
+                // Entering Rage costs the Bonus Action (XPHB).
+                if (round > 0 && !turnUsed.includes("bonus")) onToggleTurnUsed("bonus");
+              }
               rage.onToggleActive();
             }}
-            className={`w-full h-16 rounded-xl flex items-center justify-center gap-2 font-heading text-2xl transition-colors ${
+            disabled={!rage.active && !rage.slots.some(Boolean)}
+            className={`w-full h-16 rounded-xl flex items-center justify-center gap-2 font-heading text-2xl transition-colors disabled:opacity-40 ${
               rage.active ? "bg-cord text-background" : "border border-border text-foreground"
             }`}
           >
             <Flame size={24} strokeWidth={1.75} />
-            {rage.active ? "En Rage" : "Activar Rage"}
+            {rage.active ? "En Rage" : rage.slots.some(Boolean) ? "Activar Rage" : "Sin usos de Rage"}
           </button>
           <p className="text-center font-heading italic text-sm text-muted">
             Usos de Rage · {rage.slots.filter(Boolean).length}/{rage.slots.length}
@@ -244,6 +260,38 @@ export function TableMode({
               />
             ))}
           </div>
+          {rageRounds > 0 && (
+            <p className={`text-center font-heading text-lg ${rageRounds > 100 ? "text-danger" : ""}`}>
+              {rageRounds > 100
+                ? "La Rage ya pasó los 10 minutos: termina"
+                : `Ronda ${rageRounds} de Rage · máx. 100 (10 min)`}
+            </p>
+          )}
+          {rage.active && (
+            <RageEffects rageDamage={rageDamage} className="pt-3 border-t border-cord/30 text-base text-center" />
+          )}
+        </section>
+
+        </div>
+
+        <div className="flex flex-col gap-4 landscape:min-h-0 landscape:overflow-y-auto landscape:pb-6">
+        {/* Attacks */}
+        <section className="space-y-3" aria-label="Ataques">
+          {reckless && (
+            <button
+              type="button"
+              aria-pressed={reckless.active}
+              onClick={reckless.onToggle}
+              className={`w-full h-14 rounded-xl flex items-center justify-center gap-2 font-heading text-xl transition-colors ${
+                reckless.active ? "bg-danger text-background" : "border border-border text-foreground"
+              }`}
+            >
+              <Swords size={22} strokeWidth={1.75} />
+              {reckless.active ? "Reckless · te atacan con ventaja" : "Reckless Attack"}
+            </button>
+          )}
+          <RollEdgeToggle conditions={combat.conditions} />
+          <div>{attacks}</div>
         </section>
 
         {/* Conditions */}
@@ -256,6 +304,7 @@ export function TableMode({
             {meta.inspiration && <p className="text-accent">Heroic Inspiration disponible</p>}
           </section>
         )}
+        </div>
       </div>
     </div>
   );

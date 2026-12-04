@@ -88,7 +88,7 @@ export function CombatTab() {
   const healerKitLongPress = useLongPress(() => setHealerKitEditing(true));
   const [attacksView, setAttacksView] = useViewPref("attacksView");
   const [handSelectedId, setHandSelectedId] = useState<string | null>(null);
-  const { round, setRound, used: turnUsed, toggleUsed: toggleTurnUsed } = useCombatRound();
+  const { round, setRound, used: turnUsed, toggleUsed: toggleTurnUsed, rageStart, setRageStart } = useCombatRound();
   const [tableModeOpen, setTableModeOpen] = useState(false);
   const [restOpen, setRestOpen] = useState<RestKind | null>(null);
 
@@ -193,15 +193,34 @@ export function CombatTab() {
   }
 
   function toggleRageActive() {
-    const next = !rageActive;
-    updateResources({
-      rpiRages: { ...resources.rpiRages, active: next },
-    });
-    if (next) {
-      toast("Rage activado", { icon: "🔥" });
-    } else {
+    if (rageActive) {
+      updateResources({ rpiRages: { ...resources.rpiRages, active: false } });
+      setRageStart(0);
       toast("Rage desactivado", { icon: "💨" });
+      return;
     }
+    // Entering Rage spends a use (XPHB); the last available slot goes first, like the pips read.
+    const spent = slots.lastIndexOf(true);
+    if (spent < 0) {
+      toast("No te quedan usos de Rage");
+      return;
+    }
+    const before = resources.rpiRages;
+    const newSlots = slots.map((s, i) => (i === spent ? false : s));
+    updateResources({
+      rpiRages: { ...before, active: true, slots: newSlots, remaining: newSlots.filter(Boolean).length },
+    });
+    setRageStart(round);
+    toast("Rage activado · 1 uso gastado", {
+      icon: "🔥",
+      action: {
+        label: "Deshacer",
+        onClick: () => {
+          updateResources({ rpiRages: before });
+          setRageStart(0);
+        },
+      },
+    });
   }
 
   function addCondition(name: string) {
@@ -235,6 +254,14 @@ export function CombatTab() {
       updateCombat({ tempHp: val });
       setTempHpInput(false);
     }
+  }
+
+  // Reckless Attack lasts "until the start of your next turn": a new round ends it.
+  function changeRound(next: number) {
+    if (combat.recklessActive && (next > round || next === 0)) updateCombat({ recklessActive: false });
+    setRound(next);
+    // Raged before initiative: count from the first round.
+    if (rageActive && rageStart === 0 && next > 0) setRageStart(next);
   }
 
   const isDying = combat.currentHp === 0;
@@ -325,7 +352,7 @@ export function CombatTab() {
             </button>
             <button
               type="button"
-              onClick={() => setRound(round + 1)}
+              onClick={() => changeRound(round + 1)}
               className="px-3 h-8 rounded-lg btn-primary font-heading text-sm active:scale-95 transition-transform"
             >
               Siguiente
@@ -334,7 +361,7 @@ export function CombatTab() {
               type="button"
               onClick={() => {
                 const last = round;
-                setRound(0);
+                changeRound(0);
                 toast(`Combate terminado en la ronda ${last}`, {
                   action: { label: "Deshacer", onClick: () => setRound(last) },
                 });
@@ -778,7 +805,7 @@ export function CombatTab() {
         open={tableModeOpen}
         onClose={() => setTableModeOpen(false)}
         round={round}
-        onRoundChange={setRound}
+        onRoundChange={changeRound}
         turnUsed={turnUsed}
         onToggleTurnUsed={toggleTurnUsed}
         onOpenHp={() => setHpModalOpen(true)}
@@ -792,6 +819,13 @@ export function CombatTab() {
         displayAc={displayAc}
         effectiveSpeed={effectiveSpeed}
         isDying={isDying}
+        rageRounds={rageActive && rageStart > 0 && round >= rageStart ? round - rageStart + 1 : 0}
+        attacks={attacks.map(renderAttackRow)}
+        reckless={
+          hasRecklessAttack
+            ? { active: combat.recklessActive, onToggle: () => updateCombat({ recklessActive: !combat.recklessActive }) }
+            : undefined
+        }
       />
 
       {/* HP Modal */}

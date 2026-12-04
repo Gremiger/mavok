@@ -126,3 +126,17 @@ export function RageCluster({
     </div>
   );
 }
+
+/** What an active Rage does (XPHB Rage feature), shown in Combate's card and in table mode. */
+export function RageEffects({ rageDamage, className = "" }: { rageDamage: number; className?: string }) {
+  return (
+    <div className={`leading-relaxed text-foreground/85 ${className}`}>
+      <span className="text-accent font-semibold">
+        +<span className="font-numeric">{rageDamage}</span> daño
+      </span> · Resistencia
+      Bludgeoning/Piercing/Slashing · Ventaja FUE checks/saves
+      <br />
+      Extiende: ataca · fuerza salvación · Bonus Action · No concentración ni hechizos
+    </div>
+  );
+}

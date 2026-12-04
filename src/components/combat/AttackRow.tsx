@@ -12,6 +12,17 @@ import { DiceResult } from "@/components/ui/DiceResult";
 import { Markdown } from "@/components/ui/Markdown";
 import { Sword, Target, Hammer, MoreHorizontal } from "lucide-react";
 import { useThemeContext } from "@/lib/context";
+import { motion } from "framer-motion";
+import { useEffects } from "@/components/effects/EffectsProvider";
+
+// When each mastery kicks in (5etools mastery.ts, XPHB); the rest trigger on a hit.
+const MASTERY_WHEN: Record<string, string> = {
+  Graze: "Si fallás",
+  Nick: "En el ataque extra de Light",
+  Cleave: "Si acertás · una vez por turno",
+  Vex: "Si acertás y hacés daño",
+  Slow: "Si acertás y hacés daño",
+};
 
 const DAMAGE_TYPE_ICONS: Record<string, typeof Sword> = {
   Slashing: Sword,
@@ -47,6 +58,7 @@ export function AttackRow({
   onMoveDown?: () => void;
 }) {
   const { density, magicItemIndicator, diceRollMode } = useThemeContext();
+  const { flashy } = useEffects();
   const [expanded, setExpanded] = useState(false);
   const [viewingMasteryCondition, setViewingMasteryCondition] = useState<
     string | null
@@ -235,6 +247,30 @@ export function AttackRow({
             label={lastRoll.type === "hit" ? "Hit" : "Dmg"}
             onClear={clearRoll}
           />
+          {/* Mastery card: what the weapon's mastery does, dealt right after the attack roll. */}
+          {lastRoll.type === "hit" && attack.mastery && attack.masteryEffect && (
+            <motion.div
+              key={lastRoll.roll.timestamp}
+              initial={flashy ? { rotateY: 90, opacity: 0 } : false}
+              animate={{ rotateY: 0, opacity: 1 }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
+              className="my-2 rounded-lg border border-accent/60 bg-card px-3 py-2 text-sm shadow-md"
+              style={{ transformPerspective: 600 }}
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="ink-stamp">{attack.mastery}</span>
+                <span className="font-heading italic text-xs text-muted">
+                  {MASTERY_WHEN[attack.mastery] ?? "Si acertás"}
+                </span>
+              </div>
+              <p className="mt-1.5 text-foreground/90 leading-snug">
+                {attack.masteryEffect}
+                {attack.masterySaveDC && (
+                  <span className="text-accent font-heading"> · CD <span className="font-numeric">{attack.masterySaveDC}</span></span>
+                )}
+              </p>
+            </motion.div>
+          )}
         </div>
       )}
 
