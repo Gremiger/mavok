@@ -9,7 +9,8 @@ import { GhostChip } from "@/components/ui/GhostChip";
 import { DiceResult } from "@/components/ui/DiceResult";
 import { FeatsBrowserModal } from "@/components/sheet/FeatsBrowserModal";
 import { Markdown } from "@/components/ui/Markdown";
-import { User, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
+import { Portrait, portraitState, PORTRAIT_CAPTION } from "@/components/sheet/Portrait";
 import { splitNameHighlight } from "@/lib/nameHighlight";
 import type { AbilityScore } from "@/lib/types";
 import type { DiceRoll } from "@/lib/dice";
@@ -145,24 +146,28 @@ export function SheetTab() {
     );
   }
 
+  const pState = portraitState(combat.currentHp, combat.maxHp, character.resources.rpiRages.active);
+
   return (
     <div className="p-4 space-y-0">
       {/* Header */}
       <header className="mb-6">
-        <div className="flex items-center gap-3">
-          {meta.portraitDataUrl ? (
-            <img
-              src={meta.portraitDataUrl}
-              alt={meta.name}
-              className="w-14 h-14 rounded-xl object-cover border border-accent/60 shrink-0"
-            />
-          ) : (
-            <div className="w-14 h-14 rounded-xl stone-card flex items-center justify-center text-muted shrink-0">
-              <User size={24} strokeWidth={1.5} />
-            </div>
-          )}
+        <div className="flex items-center gap-5 pl-1">
+          <Portrait
+            src={meta.portraitDataUrl}
+            name={meta.name}
+            state={pState}
+            wounded={combat.currentHp <= combat.maxHp / 2}
+            exhaustion={combat.exhaustionLevel}
+            level={meta.level}
+          />
           <div className="min-w-0">
-            <p className="font-heading italic text-sm text-muted">Diario de campaña de</p>
+            <p className="font-heading italic text-sm text-muted">
+              Diario de campaña de
+              {PORTRAIT_CAPTION[pState] && (
+                <span className={pState === "raging" ? "text-cord" : "text-danger"}> · {PORTRAIT_CAPTION[pState]}</span>
+              )}
+            </p>
             <h1 className="font-heading text-[2.125rem] leading-[1.02] text-foreground [text-wrap:balance]">
               {nameParts.before}
               {nameParts.highlight && <span className="text-cord">{nameParts.highlight}</span>}

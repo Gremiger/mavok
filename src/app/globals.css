@@ -439,3 +439,139 @@ dialog::backdrop {
 .lottie-art [stroke="rgb(0,0,0)"] {
   stroke: var(--fg);
 }
+
+/* Relic cards (RelicCard.tsx): magic items as collectibles. --rarity / --holo come
+   from the item's rarity; --rx/--ry/--mx/--my from the phone's tilt. */
+.relic-card {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.25em;
+  padding: 0.7em 0.6em;
+  border-radius: 0.9rem;
+  border: 2px solid var(--rarity);
+  background:
+    radial-gradient(120% 80% at 50% 35%, color-mix(in srgb, var(--rarity) 22%, transparent), transparent 70%),
+    var(--card);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rarity) 35%, transparent) inset,
+    0 6px 18px -8px color-mix(in srgb, var(--rarity) 70%, black);
+  overflow: hidden;
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 120ms ease-out;
+}
+.relic-holo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--holo);
+  mix-blend-mode: color-dodge;
+  background: linear-gradient(115deg, transparent 35%, #ff6ec4 44%, #7afcff 49%, #feff9c 54%, #7a8cff 59%, transparent 66%);
+  background-size: 260% 260%;
+  background-position: var(--mx, 30%) var(--my, 30%);
+  transition: background-position 120ms ease-out;
+}
+
+/* Portrait (Portrait.tsx): the Ficha header picture reacts to the fight. */
+.portrait {
+  position: relative;
+}
+.portrait-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  transition: box-shadow 400ms ease, border-color 400ms ease;
+}
+.portrait-img {
+  filter: var(--pf, saturate(1)) sepia(calc(var(--exh, 0) * 0.12)) brightness(calc(1 - var(--exh, 0) * 0.05));
+  transition: filter 500ms ease;
+}
+.portrait.is-raging .portrait-frame {
+  border: 2px solid var(--cord);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cord) 70%, transparent);
+}
+.portrait.is-raging .portrait-img {
+  --pf: saturate(1.4) contrast(1.12);
+}
+.portrait.is-raging .portrait-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 110%, color-mix(in srgb, var(--cord) 55%, transparent), transparent 70%);
+  mix-blend-mode: multiply;
+}
+.portrait.is-raging.is-animated .portrait-frame {
+  animation: portrait-rage-pulse 1.15s ease-in-out infinite;
+}
+@keyframes portrait-rage-pulse {
+  0%, 100% { box-shadow: 0 0 10px color-mix(in srgb, var(--cord) 55%, transparent); }
+  15% { box-shadow: 0 0 22px var(--cord); }
+  40% { box-shadow: 0 0 16px color-mix(in srgb, var(--cord) 80%, transparent); }
+}
+.portrait.is-bloodied .portrait-frame {
+  box-shadow: inset 0 0 14px color-mix(in srgb, var(--danger) 70%, transparent);
+}
+.portrait.is-bloodied .portrait-img {
+  --pf: saturate(0.75);
+}
+.portrait.is-down .portrait-img {
+  --pf: grayscale(1) brightness(0.55);
+}
+.portrait.is-down.is-animated .portrait-frame {
+  animation: portrait-faint 3.2s ease-in-out infinite;
+}
+@keyframes portrait-faint {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 0.95; }
+}
+.portrait-claws {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.portrait-claws path {
+  stroke: var(--danger);
+  stroke-width: 5;
+  stroke-linecap: round;
+  fill: none;
+  opacity: 0.85;
+}
+
+/* Rune ring around the portrait: one rune carved per level. */
+.rune-ring {
+  position: absolute;
+  inset: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  pointer-events: none;
+  overflow: visible;
+}
+.rune {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+  transition: stroke 400ms ease, opacity 400ms ease;
+}
+.rune-milestone {
+  opacity: 1;
+  filter: drop-shadow(0 0 1.5px var(--accent));
+}
+.rune-empty {
+  fill: var(--muted);
+  opacity: 0.35;
+}
+.rune-ring.is-raging .rune {
+  stroke: var(--cord);
+  opacity: 1;
+  filter: drop-shadow(0 0 2px var(--cord));
+}

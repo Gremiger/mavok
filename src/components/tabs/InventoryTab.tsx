@@ -20,6 +20,8 @@ import { WEAPONS } from "@/data/weapons";
 import { GEAR } from "@/data/gear";
 import { recalculateDerived } from "@/lib/recalculate";
 import { ItemFormModal } from "@/components/inventory/ItemFormModal";
+import { RelicCard, requestTiltPermission } from "@/components/inventory/RelicCard";
+import { itemRarity } from "@/lib/rarity";
 
 const CURRENCY_LABELS = [
   { key: "cp" as const, label: "CP" },
@@ -59,6 +61,7 @@ export function InventoryTab() {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingCurrency, setEditingCurrency] = useState<string | null>(null);
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
+  const [relicOpen, setRelicOpen] = useState<InventoryItem | null>(null);
   const [unpackingItem, setUnpackingItem] = useState<InventoryItem | null>(
     null
   );
@@ -212,6 +215,11 @@ export function InventoryTab() {
       ),
     }))
     .filter((g) => g.items.length > 0);
+  const relics = character.inventory.flatMap((item) => {
+    const rarity = itemRarity(item);
+    return rarity ? [{ item, rarity }] : [];
+  });
+  const openRelic = relicOpen && relics.find((r) => r.item.id === relicOpen.id);
 
   return (
     <div className="p-4 space-y-4">
@@ -306,6 +314,39 @@ export function InventoryTab() {
           </p>
         );
       })()}
+
+      {/* Relics: magic items as collectible cards */}
+      {relics.length > 0 && (
+        <section aria-label="Reliquias">
+          <h3 className="font-heading italic text-sm text-muted mb-2">Reliquias · {relics.length}</h3>
+          <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 snap-x">
+            {relics.map(({ item, rarity }) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  requestTiltPermission();
+                  setRelicOpen(item);
+                }}
+                className="shrink-0 w-28 text-sm snap-start active:scale-95 transition-transform"
+              >
+                <RelicCard item={item} rarity={rarity} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <Modal open={!!openRelic} onClose={() => setRelicOpen(null)} title={openRelic ? openRelic.item.name : ""}>
+        {openRelic && (
+          <div className="space-y-4">
+            <RelicCard item={openRelic.item} rarity={openRelic.rarity} live className="mx-auto w-56 text-xl" />
+            {resolveItemDescription(openRelic.item) && (
+              <Markdown className="text-sm text-foreground/85">{resolveItemDescription(openRelic.item)}</Markdown>
+            )}
+          </div>
+        )}
+      </Modal>
 
       {/* Inventory List */}
       {grouped.map((group, gi) => (

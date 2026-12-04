@@ -16,7 +16,7 @@ A phone-first PWA for managing a D&D 5.5e (2024 rules) Barbarian character (Mavo
 - If existing app data conflicts with `5etools-src`, the app is wrong — fix the app to match, not the other way around.
 - If `5etools-src` doesn't have something the app needs, say so explicitly rather than inventing plausible-sounding D&D content.
 - The app is XPHB-only (magic items: XDMG). `5etools-src` also carries other books' content for the same class — e.g. World of Warcraft (`WoW`) Barbarian subclasses and the "Totems" class-feature variant. The extractor filters those out on purpose; don't pull them in unless asked.
-- To update: `git -C ../dnd/5etools-src pull --ff-only`, re-extract, then review `git diff src/data/` — the diff is what actually changes in the app. Last updated to v2.41.3 (2026-11-29).
+- To update: `git -C ../dnd/5etools-src pull --ff-only`, re-extract, then review `git diff src/data/` — the diff is what actually changes in the app. Last updated to v2.41.4 (2026-12-04).
 
 ## Commands
 
@@ -27,6 +27,8 @@ npm run lint         # ESLint
 npm test             # Vitest, single run
 npx tsc --noEmit     # Type check without emitting
 ```
+
+Adding or upgrading packages: npm 10 crashes on this tree with `Cannot read properties of null (reading 'edgesOut')` (its resolver trips on jsdom's optional `@napi-rs/canvas` peer). Use `npx npm@11 install …` / `npx npm@11 audit fix` instead.
 
 Tests are colocated as `*.test.ts` next to the source file they cover (e.g. `src/lib/migrations.test.ts`), run via Vitest. Verify changes by running `npx tsc --noEmit && npm run build && npm run lint && npm test`. **Always include lint** — `tsc`/`build`/`test` do not catch React Hooks ordering violations (see Key Constraints below); only `npm run lint`'s `react-hooks/rules-of-hooks` rule does. A change that skips lint can look clean and still ship a real bug.
 
@@ -44,7 +46,7 @@ Never include a "Co-authored-by" (or similar attribution) trailer in commit mess
 
 **State flow**: `useCharacter()` hook → wraps LocalStorage reads/writes → provides `character` object + update functions → shared via `CharacterContext` (React context). All tabs consume this context. Saving is automatic but debounced: a change is written 300 ms after the last update, and any still-pending write is flushed on `visibilitychange`/`pagehide`/unmount. Only *pending* writes are flushed — that's what keeps Ajustes' "restore backup → reload" from being overwritten by the in-memory character, so don't turn the flush into an unconditional save. `saveCharacter()` returns `false` when the write fails (storage full); `useCharacter` then shows a persistent `save-failed` toast until a write succeeds, and `lastSaved` (Ajustes' "Guardado" indicator) only advances on a real write. Splitting `CharacterContext` into state/updaters was evaluated and rejected: every consumer reads `character`, none is memoized, and note editing uses local drafts, so it wouldn't save a render.
 
-Other LocalStorage keys (not part of `Character`, no migration needed): `mavok_settings` (`AppSettings`), `mavok_backup_pre_migration_v<N>_<timestamp>` (the 5 newest are kept — prune by timestamp, never by string sort: `"v10_"` sorts before `"v9_"`), `mavok_roll_history` (last 5 `DiceRoll`s from `DiceRoller`), `mavok_roll_stats` (d20 tally — `src/lib/rollStats.ts`) `mavok_combat_round` (`useCombatRound`, 0/absent = not in combat) `mavok_turn_used` (table mode's per-turn checklist, cleared whenever the round changes) and `mavok_rage_start_round` (round the current Rage began, for table mode's Rage round count; cleared when Rage or combat ends). These are read in `useState` initializers, which is safe only because the components reading them mount after the character loads (never during the prerender).
+Other LocalStorage keys (not part of `Character`, no migration needed): `mavok_settings` (`AppSettings`), `mavok_backup_pre_migration_v<N>_<timestamp>` (the 5 newest are kept — prune by timestamp, never by string sort: `"v10_"` sorts before `"v9_"`), `mavok_roll_history` (last 5 `DiceRoll`s from `DiceRoller`), `mavok_roll_stats` (d20 tally — `src/lib/rollStats.ts`) `mavok_combat_round` (`useCombatRound`, 0/absent = not in combat) `mavok_turn_used` (table mode's per-turn checklist, cleared whenever the round changes) and `mavok_rage_start_round` (round the current Rage began, for table mode's Rage round count; cleared when Rage or combat ends) and `mavok_shake_roll` (`"1"` when shake-to-roll is on in `DiceRoller`). These are read in `useState` initializers, which is safe only because the components reading them mount after the character loads (never during the prerender).
 
 **Rolls**: every roll in the app goes through `rollDiceMode` / `rollD20WithAdvantageMode` (`src/lib/rollWithMode.ts`), which is where d20 stats are recorded and the player's one-shot Advantage/Disadvantage (`src/lib/rollEdge.ts`, set from `RollEdgeToggle`) is consumed and combined with rule-given advantage (they cancel, per XPHB) — a new roll path that bypasses them won't be counted or affected. Use `keptD20()` (`src/lib/dice.ts`) for the face that counts, never `Math.max` of the rolls.
 

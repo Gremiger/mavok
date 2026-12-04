@@ -23,6 +23,12 @@ import { meetsAbilityPrereqs } from "@/lib/feats";
 import { toast } from "sonner";
 import { useEffects } from "@/components/effects/EffectsProvider";
 import type { AbilityScore, Character, Feature } from "@/lib/types";
+import { RevealCards } from "@/components/levelup/RevealCards";
+
+function shortDescription(description: string): string {
+  const text = stripMarkdown(description);
+  return text.length > 200 ? `${text.slice(0, 200)}...` : text;
+}
 
 const ABILITIES: AbilityScore[] = ["str", "dex", "con", "int", "wis", "cha"];
 const ASI_LEVELS = [4, 8, 12, 16, 19];
@@ -431,46 +437,18 @@ export function LevelUpFlow({
 
       {/* Features */}
       {step === "features" && (
-        <div className="space-y-3">
-          <p className="text-sm">Nuevos rasgos en nivel {newLevel}:</p>
-          {newFeatures.map((f) => (
-            <div
-              key={f.name}
-              className="bg-card rounded-lg border border-border p-3"
-            >
-              <span className="font-heading text-accent text-sm">
-                {f.name}
-              </span>
-              <p className="text-xs text-foreground/80 mt-1">
-                {stripMarkdown(f.description).slice(0, 200)}
-                {f.description.length > 200 ? "..." : ""}
-              </p>
-            </div>
-          ))}
-          {subclassFeatures.map((f) => (
-            <div
-              key={f.name}
-              className="bg-card rounded-lg border border-border p-3"
-            >
-              <span className="font-heading text-accent text-sm">
-                {f.name}
-              </span>
-              <span className="text-xs text-muted ml-2">
-                ({character.meta.subclass})
-              </span>
-              <p className="text-xs text-foreground/80 mt-1">
-                {stripMarkdown(f.description).slice(0, 200)}
-                {f.description.length > 200 ? "..." : ""}
-              </p>
-            </div>
-          ))}
-          <button
-            onClick={nextStep}
-            className="w-full py-3 btn-primary rounded-lg font-heading active:scale-95 transition-transform"
-          >
-            Continuar
-          </button>
-        </div>
+        <RevealCards
+          onDone={nextStep}
+          items={[
+            ...newFeatures.map((f) => ({ key: `c-${f.name}`, title: f.name, text: shortDescription(f.description) })),
+            ...subclassFeatures.map((f) => ({
+              key: `s-${f.name}`,
+              title: f.name,
+              subtitle: character.meta.subclass ?? undefined,
+              text: shortDescription(f.description),
+            })),
+          ]}
+        />
       )}
 
       {/* Summary */}

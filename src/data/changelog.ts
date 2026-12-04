@@ -7,6 +7,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v15",
+    date: "2026-12-04",
+    title: "Reliquias, sobres y un retrato vivo",
+    summary: [
+      "Subir de nivel: los rasgos nuevos llegan boca abajo y se revelan de a una",
+      "Inventario: tus objetos mágicos como cartas de Reliquias, con borde según su rareza y brillo holográfico que sigue la inclinación del teléfono",
+      "Ficha: el retrato reacciona al combate: arde en Rage, muestra zarpazos al estar malherido, se apaga en 0 HP y se desgasta con la Exhaustion",
+      "Ficha: un anillo de runas alrededor del retrato, una grabada por nivel; las de los niveles 3, 5, 11 y 20 brillan, y en Rage arden todas",
+      "Dados: agitá el teléfono para repetir la última tirada (actívalo en Dados)",
+    ],
+  },
+  {
     version: "v14",
     date: "2026-12-01",
     title: "Modo mesa y ficha imprimible",

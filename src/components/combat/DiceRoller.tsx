@@ -1,6 +1,10 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { Vibrate } from "lucide-react";
+import { useShake } from "@/hooks/useShake";
+
+const SHAKE_KEY = "mavok_shake_roll";
 import { motion } from "framer-motion";
 import { formatRollExpression, isD20Crit, isD20Fumble, type DiceRoll } from "@/lib/dice";
 import { rollDiceMode } from "@/lib/rollWithMode";
@@ -32,6 +36,7 @@ export function DiceRoller() {
   // Only mounted client-side after the character loads, so localStorage is available.
   const [history, setHistory] = useState<DiceRoll[]>(loadHistory);
   const [custom, setCustom] = useState("");
+  const [shakeOn, setShakeOn] = useState(() => localStorage.getItem(SHAKE_KEY) === "1");
   const stats = parseRollStats(
     useSyncExternalStore(subscribeRollStats, getRollStatsSnapshot, () => null)
   );
@@ -59,6 +64,23 @@ export function DiceRoller() {
     } catch {
       // invalid expression, ignore
     }
+  }
+
+  // Shaking repeats the last roll (a d20 if there's none yet).
+  const shakeExpression = history[0]?.expression ?? "1d20";
+  useShake(() => roll(shakeExpression), shakeOn);
+
+  function toggleShake() {
+    const next = !shakeOn;
+    setShakeOn(next);
+    try {
+      if (next) localStorage.setItem(SHAKE_KEY, "1");
+      else localStorage.removeItem(SHAKE_KEY);
+    } catch {
+      // storage full: stays on for this session
+    }
+    // iOS: this tap is the gesture that grants motion access.
+    (DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission?.().catch(() => {});
   }
 
   function handleCustomRoll() {
@@ -100,6 +122,16 @@ export function DiceRoller() {
           Tirar
         </button>
       </div>
+
+      <button
+        type="button"
+        aria-pressed={shakeOn}
+        onClick={toggleShake}
+        className={`flex items-center gap-2 text-sm ${shakeOn ? "text-accent" : "text-muted"}`}
+      >
+        <Vibrate size={16} strokeWidth={1.75} />
+        {shakeOn ? `Agitá el teléfono para tirar ${formatRollExpression(shakeExpression)}` : "Agitar para tirar"}
+      </button>
 
       {history.length > 0 && (
         <div className="space-y-1">
