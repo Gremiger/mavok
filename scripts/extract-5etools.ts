@@ -412,6 +412,7 @@ function extractSpells() {
     const distance = range.distance as
       | { type: string; amount?: number }
       | undefined;
+    if (type === "special") return "Special";
     if (type === "point") {
       if (!distance) return "Self";
       switch (distance.type) {
