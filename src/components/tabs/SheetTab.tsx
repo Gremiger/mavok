@@ -16,7 +16,8 @@ import { splitNameHighlight } from "@/lib/nameHighlight";
 import type { AbilityScore } from "@/lib/types";
 import type { DiceRoll } from "@/lib/dice";
 import { rollD20WithRuleEdge } from "@/lib/rollWithMode";
-import { ruleEdge } from "@/lib/ruleEdges";
+import { ruleEdge, autoFailSave } from "@/lib/ruleEdges";
+import { toast } from "sonner";
 import { describeWeaponMastery } from "@/lib/weaponMatch";
 import { exhaustionPenalty } from "@/lib/exhaustion";
 import {
@@ -103,7 +104,16 @@ export function SheetTab() {
     ]);
   }
 
-  async function rollSave(ab: AbilityScore) {
+  async function rollSave(ab: AbilityScore, force = false) {
+    const autoFail = autoFailSave(character!, ab);
+    // Nothing to roll by the rules; the DM may still call for one, hence "Tirar igual".
+    if (autoFail && !force) {
+      toast(`Salvación de ${abilityName(ab)}: fallás automáticamente (${autoFail})`, {
+        icon: "⚠️",
+        action: { label: "Tirar igual", onClick: () => rollSave(ab, true) },
+      });
+      return;
+    }
     const total = saveTotal(character!, ab) + exhaustionPenalty(combat.exhaustionLevel);
     const { roll: result } = await rollD20WithRuleEdge(total, saveEdge(ab).edge, diceRollMode);
     show(`save-${ab}`, `Salvación de ${abilityName(ab)}`, result, [
@@ -302,7 +312,13 @@ export function SheetTab() {
                   aria-hidden="true"
                 />
                 <span>{abilityName(ab)}</span>
-                <EdgeBadge edge={saveEdge(ab)} full />
+                {autoFailSave(character, ab) ? (
+                  <span className="shrink-0 rounded border border-danger px-1 text-[0.65rem] leading-4 font-heading text-danger">
+                    Falla automática · {autoFailSave(character, ab)}
+                  </span>
+                ) : (
+                  <EdgeBadge edge={saveEdge(ab)} full />
+                )}
               </div>
               <span className="font-numeric font-semibold text-accent">
                 {formatModifier(saveTotal(character, ab) + exhaustionPenalty(combat.exhaustionLevel))}

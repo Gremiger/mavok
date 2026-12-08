@@ -1,11 +1,27 @@
-import type { Attack, AppSettings } from "./types";
+import type { AbilityScore, Attack, AppSettings } from "./types";
 import type { DiceRoll } from "./dice";
 import { rollD20WithRuleEdge, rollDiceMode } from "./rollWithMode";
 import type { D20Edge } from "./rollEdge";
 import { exhaustionPenalty } from "./exhaustion";
+import { abilityModifier } from "./utils";
 
-export function isStrBasedAttack(attack: Attack): boolean {
-  return !attack.properties.includes("Finesse");
+type StrDex = Pick<Record<AbilityScore, number>, "str" | "dex">;
+
+/**
+ * The ability an attack uses (XPHB): Finesse takes the better of STR and DEX (STR on a tie);
+ * melee and Thrown weapons use STR; other ranged weapons (bows, crossbows…) use DEX.
+ * recalculate.ts builds the attack bonus from this same choice.
+ */
+export function attackAbility(attack: Attack, scores: StrDex): "str" | "dex" {
+  if (attack.properties.includes("Finesse"))
+    return abilityModifier(scores.str) >= abilityModifier(scores.dex) ? "str" : "dex";
+  const melee = !attack.range.includes("/") || attack.range === "5 ft";
+  return melee || attack.properties.includes("Thrown") ? "str" : "dex";
+}
+
+/** Rage damage, Reckless Attack and Frenzy only work with attacks that use Strength. */
+export function isStrBasedAttack(attack: Attack, scores: StrDex): boolean {
+  return attackAbility(attack, scores) === "str";
 }
 
 export function toggleVersatileDamage(attack: Attack): Attack {
@@ -23,9 +39,10 @@ export function toggleVersatileDamage(attack: Attack): Attack {
 export function computeRageBonus(
   attack: Attack,
   rageActive: boolean,
-  rageDamage: number
+  rageDamage: number,
+  scores: StrDex
 ): number {
-  return rageActive && isStrBasedAttack(attack) ? rageDamage : 0;
+  return rageActive && isStrBasedAttack(attack, scores) ? rageDamage : 0;
 }
 
 export async function rollAttackHit(
@@ -41,10 +58,10 @@ export async function rollAttackHit(
 
 export async function rollAttackDamage(
   attack: Attack,
-  opts: { rageActive: boolean; rageDamage: number },
+  opts: { rageActive: boolean; rageDamage: number; scores: StrDex },
   mode: AppSettings["diceRollMode"]
 ): Promise<DiceRoll> {
-  const rageBonus = computeRageBonus(attack, opts.rageActive, opts.rageDamage);
+  const rageBonus = computeRageBonus(attack, opts.rageActive, opts.rageDamage, opts.scores);
   const dmgExpr = attack.damage.replace(/\s/g, "");
   let expr = dmgExpr;
   if (rageBonus > 0) {

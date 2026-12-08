@@ -37,6 +37,7 @@ export function AttackRow({
   attack,
   rageActive,
   rageDamage,
+  attributes,
   edge,
   riders = [],
   usedRiders = [],
@@ -55,6 +56,8 @@ export function AttackRow({
   attack: Attack;
   rageActive: boolean;
   rageDamage: number;
+  /** STR and DEX scores: decide whether this attack uses Strength (Rage damage). */
+  attributes: { str: number; dex: number };
   /** Rule-given Advantage/Disadvantage for this weapon (ruleEdge). */
   edge: RuleEdge;
   /** On-hit extra damage available now (Frenzy, Divine Fury). */
@@ -97,7 +100,7 @@ export function AttackRow({
       document.removeEventListener("pointerdown", handleClickOutside);
   }, [menuOpen]);
 
-  const rageBonus = computeRageBonus(attack, rageActive, rageDamage);
+  const rageBonus = computeRageBonus(attack, rageActive, rageDamage, attributes);
   const effectiveAttackBonus = attack.attackBonus + exhaustionPenalty(exhaustionLevel);
   const DamageIcon = DAMAGE_TYPE_ICONS[attack.damageType];
 
@@ -126,7 +129,7 @@ export function AttackRow({
   async function handleRollDamage() {
     const result = await rollAttackDamage(
       attack,
-      { rageActive, rageDamage },
+      { rageActive, rageDamage, scores: attributes },
       diceRollMode
     );
     setLastRoll({ roll: result, type: "damage" });

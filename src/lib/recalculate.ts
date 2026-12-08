@@ -1,5 +1,6 @@
 import type { Attack, Character } from "./types";
 import { abilityModifier, formatModifier } from "./utils";
+import { attackAbility } from "./attackRoll";
 import { ARMOR } from "../data/armor";
 
 export function sumMagicBonus(
@@ -72,15 +73,7 @@ export function recalculateDerived(character: Character): Character {
   c.combat.passivePerception = 10 + wisMod + percProf;
 
   c.attacks = c.attacks.map((a) => {
-    const isMelee = !a.range.includes("/") || a.range === "5 ft";
-    const isThrown = a.properties.includes("Thrown");
-    const isFinesse = a.properties.includes("Finesse");
-
-    const atkMod = isFinesse
-      ? Math.max(strMod, dexMod)
-      : isMelee || isThrown
-        ? strMod
-        : dexMod;
+    const atkMod = attackAbility(a, c.attributes) === "str" ? strMod : dexMod;
 
     const attackMagicBonus = computeAttackMagicBonus(c, a, "attack");
     const damageMagicBonus = computeAttackMagicBonus(c, a, "damage");

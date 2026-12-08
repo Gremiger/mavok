@@ -27,6 +27,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Large Form (nivel 5): activala desde Acciones adicionales: +10 ft y Ventaja en pruebas de FUE; se recupera en descanso largo",
       "Iniciativa muestra si tirás con Ventaja o Desventaja",
       "Modo mesa: muestra «Activo ahora» y el ataque con la otra mano",
+      "Armas a distancia (arcos, ballestas) usan DES: ya no reciben daño de Rage ni ventaja de Reckless; las Finesse usan la mejor entre FUE y DES",
+      "Paralyzed, Petrified, Stunned o 0 HP: las salvaciones de FUE y DES muestran «Falla automática» y no se tiran (con opción de tirar igual)",
     ],
   },
   {

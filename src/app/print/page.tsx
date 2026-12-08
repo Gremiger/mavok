@@ -267,7 +267,7 @@ function Attacks({ c }: { c: Character }) {
               <td>
                 <span className="ps-n">{a.damage}</span> {a.damageType}
                 {a.versatileDamage && <span className="text-[7.5pt]"> (a dos manos {a.versatileDamage})</span>}
-                {isStrBasedAttack(a) && <span className="text-[7.5pt] text-[color:var(--accent)]"> +{rageDamage} en Rage</span>}
+                {isStrBasedAttack(a, c.attributes) && <span className="text-[7.5pt] text-[color:var(--accent)]"> +{rageDamage} en Rage</span>}
               </td>
               <td>{a.range}</td>
               <td className="text-[8pt]">{a.properties.join(", ")}</td>

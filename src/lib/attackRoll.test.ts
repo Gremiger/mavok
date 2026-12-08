@@ -25,28 +25,42 @@ function makeAttack(overrides: Partial<Attack> = {}): Attack {
   };
 }
 
+const STRONG = { str: 17, dex: 14 };
+const NIMBLE = { str: 10, dex: 16 };
+
 describe("isStrBasedAttack", () => {
-  it("is true for a non-Finesse weapon", () => {
-    expect(isStrBasedAttack(makeAttack())).toBe(true);
+  it("is true for a melee weapon", () => {
+    expect(isStrBasedAttack(makeAttack(), STRONG)).toBe(true);
   });
 
-  it("is false for a Finesse weapon", () => {
-    expect(isStrBasedAttack(makeAttack({ properties: ["Finesse", "Light"] }))).toBe(false);
+  it("uses STR for a thrown weapon at range", () => {
+    expect(isStrBasedAttack(makeAttack({ range: "20/60 ft", properties: ["Light", "Thrown"] }), NIMBLE)).toBe(true);
+  });
+
+  it("uses DEX for a ranged weapon like a bow, even when STR is higher", () => {
+    expect(isStrBasedAttack(makeAttack({ range: "150/600 ft", properties: ["Ammunition", "Two-Handed"] }), STRONG)).toBe(false);
+  });
+
+  it("Finesse uses the better of STR and DEX (STR on a tie)", () => {
+    const rapier = makeAttack({ properties: ["Finesse"] });
+    expect(isStrBasedAttack(rapier, STRONG)).toBe(true);
+    expect(isStrBasedAttack(rapier, NIMBLE)).toBe(false);
+    expect(isStrBasedAttack(rapier, { str: 16, dex: 17 })).toBe(true); // both +3
   });
 });
 
 describe("computeRageBonus", () => {
   it("returns rageDamage when raging on a STR-based attack", () => {
-    expect(computeRageBonus(makeAttack(), true, 2)).toBe(2);
+    expect(computeRageBonus(makeAttack(), true, 2, STRONG)).toBe(2);
   });
 
   it("returns 0 when not raging", () => {
-    expect(computeRageBonus(makeAttack(), false, 2)).toBe(0);
+    expect(computeRageBonus(makeAttack(), false, 2, STRONG)).toBe(0);
   });
 
-  it("returns 0 for a Finesse weapon even while raging", () => {
+  it("returns 0 for a DEX attack even while raging", () => {
     const finesse = makeAttack({ properties: ["Finesse"] });
-    expect(computeRageBonus(finesse, true, 2)).toBe(0);
+    expect(computeRageBonus(finesse, true, 2, NIMBLE)).toBe(0);
   });
 });
 
@@ -81,7 +95,7 @@ describe("rollAttackDamage", () => {
   it("uses the base damage modifier with no rage", async () => {
     const result = await rollAttackDamage(
       makeAttack(),
-      { rageActive: false, rageDamage: 2 },
+      { rageActive: false, rageDamage: 2, scores: STRONG },
       "text"
     );
     expect(result.modifier).toBe(3);
@@ -90,17 +104,17 @@ describe("rollAttackDamage", () => {
   it("folds the rage bonus into the modifier for a STR-based attack", async () => {
     const result = await rollAttackDamage(
       makeAttack(),
-      { rageActive: true, rageDamage: 2 },
+      { rageActive: true, rageDamage: 2, scores: STRONG },
       "text"
     );
     expect(result.modifier).toBe(5);
   });
 
-  it("does not add a rage bonus for a Finesse attack", async () => {
+  it("does not add a rage bonus for a DEX attack", async () => {
     const finesse = makeAttack({ properties: ["Finesse"], damage: "1d6+2" });
     const result = await rollAttackDamage(
       finesse,
-      { rageActive: true, rageDamage: 2 },
+      { rageActive: true, rageDamage: 2, scores: NIMBLE },
       "text"
     );
     expect(result.modifier).toBe(2);

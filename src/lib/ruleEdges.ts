@@ -32,7 +32,7 @@ export function ruleEdge(c: Character, test: D20Test): RuleEdge {
   const rage = c.resources.rpiRages.active;
 
   if (test.kind === "attack") {
-    if (c.combat.recklessActive && isStrBasedAttack(test.attack)) adv.push("Reckless Attack");
+    if (c.combat.recklessActive && isStrBasedAttack(test.attack, c.attributes)) adv.push("Reckless Attack");
     for (const n of ["Blinded", "Poisoned", "Prone", "Restrained"]) if (has(n)) dis.push(n);
   } else if (test.kind === "initiative") {
     // Initiative is a DEX check, so Poisoned applies too.
@@ -54,6 +54,18 @@ export function ruleEdge(c: Character, test: D20Test): RuleEdge {
   // XPHB: any Advantage plus any Disadvantage cancel out.
   const edge: D20Edge = adv.length && dis.length ? null : adv.length ? "adv" : dis.length ? "dis" : null;
   return { edge, adv, dis };
+}
+
+// "You automatically fail Strength and Dexterity saving throws" (5etools conditions.ts, XPHB).
+const AUTO_FAIL_STR_DEX = ["Paralyzed", "Petrified", "Stunned", "Unconscious"];
+
+/** Why a saving throw fails without rolling, or null. 0 HP means Unconscious. */
+export function autoFailSave(c: Character, ability: AbilityScore): string | null {
+  if (ability !== "str" && ability !== "dex") return null;
+  return (
+    c.combat.conditions.find((n) => AUTO_FAIL_STR_DEX.includes(n)) ??
+    (c.combat.currentHp === 0 ? "Unconscious (0 HP)" : null)
+  );
 }
 
 /** Incapacitated, or a condition that includes it; 0 HP means Unconscious, which does. */
@@ -89,7 +101,7 @@ export function damageRiders(c: Character, attack: Attack, rageDamage: number): 
   const riders: DamageRider[] = [];
   const has = (name: string) => c.features.some((f) => f.name === name && f.level <= c.meta.level);
   if (!c.resources.rpiRages.active) return riders;
-  if (has("Frenzy") && c.combat.recklessActive && isStrBasedAttack(attack))
+  if (has("Frenzy") && c.combat.recklessActive && isStrBasedAttack(attack, c.attributes))
     riders.push({ name: "Frenzy", dice: `${rageDamage}d6`, note: `primer objetivo que impactás en tu turno · ${attack.damageType}` });
   if (has("Divine Fury"))
     riders.push({ name: "Divine Fury", dice: `1d6+${Math.floor(c.meta.level / 2)}`, note: "primera criatura que impactás en tu turno · Necrotic o Radiant" });

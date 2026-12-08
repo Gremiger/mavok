@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ruleEdge, ruleEdgeLabel, damageRiders, featureTiming, endRageIfIncapacitated } from "./ruleEdges";
+import { ruleEdge, ruleEdgeLabel, damageRiders, featureTiming, endRageIfIncapacitated, autoFailSave } from "./ruleEdges";
 import { MAVOK_DEFAULT } from "../data/mavok-default";
 import type { Character } from "./types";
 
@@ -25,8 +25,8 @@ describe("ruleEdge", () => {
 
   it("Reckless Attack gives Advantage on STR attacks only", () => {
     expect(ruleEdge(char({ reckless: true }), { kind: "attack", attack: maul }).edge).toBe("adv");
-    const rapier = { ...maul, properties: ["Finesse"] };
-    expect(ruleEdge(char({ reckless: true }), { kind: "attack", attack: rapier }).edge).toBe(null);
+    const bow = { ...maul, range: "150/600 ft", properties: ["Ammunition", "Two-Handed"] };
+    expect(ruleEdge(char({ reckless: true }), { kind: "attack", attack: bow }).edge).toBe(null);
   });
 
   it("Danger Sense stops working while Incapacitated (or a condition that includes it)", () => {
@@ -116,5 +116,16 @@ describe("Relentless Rage", () => {
 describe("featureTiming exceptions", () => {
   it("lists Rage of the Gods with the passives, not as a Reaction", () => {
     expect(featureTiming({ name: "Rage of the Gods", source: "x", description: "you can take a Reaction", level: 14 })).toBe("passive");
+  });
+});
+
+describe("autoFailSave", () => {
+  it("fails STR and DEX saves under Stunned or at 0 HP, never other saves", () => {
+    expect(autoFailSave(char({ conditions: ["Stunned"] }), "dex")).toBe("Stunned");
+    expect(autoFailSave(char({ conditions: ["Stunned"] }), "con")).toBe(null);
+    expect(autoFailSave(char({ conditions: ["Poisoned"] }), "str")).toBe(null);
+    const down = char();
+    down.combat.currentHp = 0;
+    expect(autoFailSave(down, "str")).toBe("Unconscious (0 HP)");
   });
 });

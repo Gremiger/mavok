@@ -131,7 +131,7 @@ export function QuickActionsFab({ activeTab }: { activeTab: string }) {
         if (!attack) break;
         const roll = await rollAttackDamage(
           attack,
-          { rageActive, rageDamage },
+          { rageActive, rageDamage, scores: character!.attributes },
           diceRollMode
         );
         toast(`${attack.name}: ${roll.total} daño`, { icon: "🎲" });

@@ -30,7 +30,7 @@ import { computeAttackMagicBonus, sumMagicBonus } from "@/lib/recalculate";
 import type { DiceRoll } from "@/lib/dice";
 import { rollD20WithRuleEdge } from "@/lib/rollWithMode";
 import { exhaustionPenalty } from "@/lib/exhaustion";
-import { ruleEdge, damageRiders, featureTiming, isIncapacitated, type FeatureTiming } from "@/lib/ruleEdges";
+import { ruleEdge, damageRiders, featureTiming, isIncapacitated, autoFailSave, type FeatureTiming } from "@/lib/ruleEdges";
 import { stripMarkdown } from "@/lib/markdown";
 import type { Feature } from "@/lib/types";
 import { toggleVersatileDamage } from "@/lib/attackRoll";
@@ -154,6 +154,7 @@ export function CombatTab() {
         attack={a}
         rageActive={rageActive}
         rageDamage={rageDamage}
+        attributes={char.attributes}
         edge={ruleEdge(char, { kind: "attack", attack: a })}
         riders={damageRiders(char, a, rageDamage)}
         {...turnTracking}
@@ -212,6 +213,7 @@ export function CombatTab() {
           attack={opts.attack}
           rageActive={rageActive}
           rageDamage={rageDamage}
+          attributes={char.attributes}
           edge={ruleEdge(char, { kind: "attack", attack: opts.attack })}
           riders={opts.riders ? damageRiders(char, opts.attack, rageDamage) : []}
           {...turnTracking}
@@ -300,6 +302,8 @@ export function CombatTab() {
       (rageExtended
         ? "Rage extendida este turno ✓"
         : "Rage sin extender: atacá, forzá una salvación o usá una Bonus Action antes de terminar el turno"),
+    autoFailSave(character, "str") &&
+      `⚠️ ${autoFailSave(character, "str")}: fallás automáticamente las salvaciones de FUE y DES`,
     largeForm.active && "Large Form: tamaño Large · +10 ft de Velocidad · Ventaja en pruebas de FUE",
     combat.recklessActive && "Reckless Attack: Ventaja en ataques con FUE · los ataques contra vos tienen Ventaja",
     ruleEdge(character, { kind: "save", ability: "dex" }).adv.includes("Danger Sense") &&
