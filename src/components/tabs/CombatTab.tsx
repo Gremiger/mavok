@@ -30,7 +30,7 @@ import { computeAttackMagicBonus, sumMagicBonus } from "@/lib/recalculate";
 import type { DiceRoll } from "@/lib/dice";
 import { rollD20WithRuleEdge } from "@/lib/rollWithMode";
 import { exhaustionPenalty } from "@/lib/exhaustion";
-import { ruleEdge, damageRiders, featureTiming, type FeatureTiming } from "@/lib/ruleEdges";
+import { ruleEdge, damageRiders, featureTiming, isIncapacitated, type FeatureTiming } from "@/lib/ruleEdges";
 import { stripMarkdown } from "@/lib/markdown";
 import type { Feature } from "@/lib/types";
 import { toggleVersatileDamage } from "@/lib/attackRoll";
@@ -216,6 +216,7 @@ export function CombatTab() {
           riders={opts.riders ? damageRiders(char, opts.attack, rageDamage) : []}
           {...turnTracking}
           onHitRolled={opts.onHitRolled}
+          showLightHint={false}
           exhaustionLevel={combat.exhaustionLevel}
           attackMagicBonus={computeAttackMagicBonus(char, opts.picked, "attack")}
           damageMagicBonus={computeAttackMagicBonus(char, opts.picked, "damage")}
@@ -355,6 +356,10 @@ export function CombatTab() {
       toast("Rage desactivado", { icon: "💨" });
       return;
     }
+    if (isIncapacitated(character!)) {
+      toast("No podés entrar en Rage: estás Incapacitated o en 0 HP");
+      return;
+    }
     // Entering Rage spends a use (XPHB); the last available slot goes first, like the pips read.
     const spent = slots.lastIndexOf(true);
     if (spent < 0) {
@@ -367,6 +372,9 @@ export function CombatTab() {
       rpiRages: { ...before, active: true, slots: newSlots, remaining: newSlots.filter(Boolean).length },
     });
     setRageStart(round);
+    // Entering Rage takes the Bonus Action (XPHB); every Rage button comes through here.
+    const markedBonus = round > 0 && !turnUsed.includes("bonus");
+    if (markedBonus) toggleTurnUsed("bonus");
     toast("Rage activado · 1 uso gastado", {
       icon: "🔥",
       action: {
@@ -374,6 +382,7 @@ export function CombatTab() {
         onClick: () => {
           updateResources({ rpiRages: before });
           setRageStart(0);
+          if (markedBonus) toggleTurnUsed("bonus");
         },
       },
     });

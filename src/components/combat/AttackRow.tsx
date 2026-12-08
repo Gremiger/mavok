@@ -42,6 +42,7 @@ export function AttackRow({
   usedRiders = [],
   onToggleRider,
   onHitRolled,
+  showLightHint = true,
   exhaustionLevel,
   attackMagicBonus = 0,
   damageMagicBonus = 0,
@@ -63,6 +64,8 @@ export function AttackRow({
   onToggleRider?: (name: string) => void;
   /** Called after each Hit roll, so the turn can count attacks. */
   onHitRolled?: () => void;
+  /** The "+1 Bonus" mark on Light weapons; off for the off-hand and Opportunity Attack rows. */
+  showLightHint?: boolean;
   exhaustionLevel: number;
   attackMagicBonus?: number;
   damageMagicBonus?: number;
@@ -150,7 +153,7 @@ export function AttackRow({
             </span>
             {attack.mastery && <span className="ink-stamp">{attack.mastery}</span>}
             <EdgeBadge edge={edge} />
-            {attack.properties.includes("Light") && (
+            {showLightHint && attack.properties.includes("Light") && (
               <span title="Light: tras atacar con ella, ataque extra con otra arma Light como Bonus Action" className="shrink-0 text-[0.65rem] leading-4 rounded border border-accent/60 text-accent px-1 font-heading">
                 +1 Bonus
               </span>

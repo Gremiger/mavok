@@ -56,10 +56,17 @@ export function ruleEdge(c: Character, test: D20Test): RuleEdge {
   return { edge, adv, dis };
 }
 
-/** XPHB Rage: it ends early if you have the Incapacitated condition (0 HP means Unconscious, which includes it). */
+/** Incapacitated, or a condition that includes it; 0 HP means Unconscious, which does. */
+export function isIncapacitated(c: Character): boolean {
+  return c.combat.currentHp === 0 || c.combat.conditions.some((n) => INCAPACITATING.includes(n));
+}
+
+/** XPHB Rage: it ends early if you have the Incapacitated condition. */
 export function endRageIfIncapacitated(c: Character): Character {
-  const incapacitated = c.combat.currentHp === 0 || c.combat.conditions.some((n) => INCAPACITATING.includes(n));
-  if (!c.resources.rpiRages.active || !incapacitated) return c;
+  if (!c.resources.rpiRages.active || !isIncapacitated(c)) return c;
+  // Relentless Rage (level 11) triggers on dropping to 0 HP *while raging*: leave the Rage for that save.
+  const relentless = c.features.some((f) => f.name === "Relentless Rage" && f.level <= c.meta.level);
+  if (relentless && !c.combat.conditions.some((n) => INCAPACITATING.includes(n))) return c;
   return { ...c, resources: { ...c.resources, rpiRages: { ...c.resources.rpiRages, active: false } } };
 }
 
@@ -109,6 +116,7 @@ const TIMING: Record<string, FeatureTiming> = {
   "Rage of the Wilds": "passive",
   "Vitality of the Tree": "passive",
   "Relentless Rage": "passive",
+  "Rage of the Gods": "passive", // taken when entering Rage; its Reaction is one option inside it
   "Persistent Rage": "passive",
   "Retaliation": "reaction",
   "Branches of the Tree": "reaction",

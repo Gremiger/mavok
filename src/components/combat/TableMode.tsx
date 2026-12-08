@@ -254,11 +254,8 @@ export function TableMode({
             type="button"
             aria-pressed={rage.active}
             onClick={() => {
-              if (!rage.active) {
-                haptics.rage();
-                // Entering Rage costs the Bonus Action (XPHB).
-                if (round > 0 && !turnUsed.includes("bonus")) onToggleTurnUsed("bonus");
-              }
+              // onToggleActive also marks the Bonus Action it costs.
+              if (!rage.active) haptics.rage();
               rage.onToggleActive();
             }}
             disabled={!rage.active && !rage.slots.some(Boolean)}

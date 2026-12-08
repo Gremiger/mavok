@@ -24,7 +24,7 @@ export function HpModal({
   tempHp: number;
   onApply: (newHp: number, newTempHp: number) => void;
 }) {
-  const { character, updateResources } = useCharacterContext();
+  const { character, update, updateResources } = useCharacterContext();
   const [mode, setMode] = useState<"damage" | "heal" | "temp">("damage");
   const [amount, setAmount] = useState("");
   // Rage's Resistance covers Bludgeoning, Piercing and Slashing; most hits are one of them.
@@ -78,7 +78,15 @@ export function HpModal({
       label: "Deshacer",
       onClick: () => {
         onApply(currentHp, tempHp);
-        if (usedStone) updateResources({ stoneEndurance: stone });
+        // Dropping to 0 HP may have ended the Rage (useCharacter): bring it back with the HP.
+        update((c) => ({
+          ...c,
+          resources: {
+            ...c.resources,
+            rpiRages: { ...c.resources.rpiRages, active: c.resources.rpiRages.active || raging },
+            stoneEndurance: usedStone ? stone : c.resources.stoneEndurance,
+          },
+        }));
       },
     };
     if (effectiveMode === "damage") toast(`-${preview!.taken} HP`, { icon: "💥", action: undo });

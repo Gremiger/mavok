@@ -21,7 +21,7 @@ import { HpModal } from "@/components/combat/HpModal";
 import { QuickActionsPicker } from "@/components/ui/QuickActionsPicker";
 import { pinnedActionKey, pinnedActionLabel } from "@/lib/quickActions";
 import { rollAttackHit, rollAttackDamage } from "@/lib/attackRoll";
-import { ruleEdge } from "@/lib/ruleEdges";
+import { ruleEdge, isIncapacitated } from "@/lib/ruleEdges";
 import { spendHitDie } from "@/lib/hitDice";
 import { abilityModifier } from "@/lib/utils";
 import { BARBARIAN_LEVELS } from "@/data/barbarian-progression";
@@ -76,6 +76,10 @@ export function QuickActionsFab({ activeTab }: { activeTab: string }) {
     switch (action.type) {
       case "rage": {
         const next = !rageActive;
+        if (next && isIncapacitated(character!)) {
+          toast("No podés entrar en Rage: estás Incapacitated o en 0 HP");
+          break;
+        }
         updateResources({ rpiRages: { ...resources.rpiRages, active: next } });
         toast(next ? "Rage activado" : "Rage desactivado", {
           icon: next ? "🔥" : "💨",

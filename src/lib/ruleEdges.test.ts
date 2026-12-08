@@ -100,3 +100,21 @@ describe("Large Form", () => {
     expect(ruleEdge(c, { kind: "save", ability: "str" }).edge).toBe(null);
   });
 });
+
+describe("Relentless Rage", () => {
+  it("keeps the Rage at 0 HP so its save can be made, but not when Stunned", () => {
+    const c = char({ rage: true });
+    c.meta.level = 11;
+    c.features.push({ name: "Relentless Rage", source: "x", description: "", level: 11 });
+    c.combat.currentHp = 0;
+    expect(endRageIfIncapacitated(c).resources.rpiRages.active).toBe(true);
+    c.combat.conditions = ["Stunned"];
+    expect(endRageIfIncapacitated(c).resources.rpiRages.active).toBe(false);
+  });
+});
+
+describe("featureTiming exceptions", () => {
+  it("lists Rage of the Gods with the passives, not as a Reaction", () => {
+    expect(featureTiming({ name: "Rage of the Gods", source: "x", description: "you can take a Reaction", level: 14 })).toBe("passive");
+  });
+});
