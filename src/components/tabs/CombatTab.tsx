@@ -28,8 +28,11 @@ import type { Attack, InventoryItem } from "@/lib/types";
 import { formatModifier, getEquippedGrantedActions } from "@/lib/utils";
 import { computeAttackMagicBonus, sumMagicBonus } from "@/lib/recalculate";
 import type { DiceRoll } from "@/lib/dice";
-import { rollD20Mode } from "@/lib/rollWithMode";
+import { rollD20WithRuleEdge } from "@/lib/rollWithMode";
 import { exhaustionPenalty } from "@/lib/exhaustion";
+import { ruleEdge, damageRiders, featureTiming, type FeatureTiming } from "@/lib/ruleEdges";
+import { stripMarkdown } from "@/lib/markdown";
+import type { Feature } from "@/lib/types";
 import { toggleVersatileDamage } from "@/lib/attackRoll";
 import { toast } from "sonner";
 import { useEffects } from "@/components/effects/EffectsProvider";
@@ -39,8 +42,9 @@ import { RollEdgeToggle } from "@/components/ui/RollEdgeToggle";
 import { RestModals, type RestKind } from "@/components/rest/RestModals";
 import { useCombatRound } from "@/hooks/useCombatRound";
 
+// Light's extra attack drops the ability modifier unless it's negative (XPHB), so only a "+N" goes.
 function baseDice(damage: string): string {
-  return damage.replace(/\s*[+-]\s*\d+\s*$/, "").trim();
+  return damage.replace(/\s*\+\s*\d+\s*$/, "").trim();
 }
 
 export function CombatTab() {
@@ -89,30 +93,60 @@ export function CombatTab() {
   const healerKitLongPress = useLongPress(() => setHealerKitEditing(true));
   const [attacksView, setAttacksView] = useViewPref("attacksView");
   const [handSelectedId, setHandSelectedId] = useState<string | null>(null);
-  const { round, setRound, used: turnUsed, toggleUsed: toggleTurnUsed, rageStart, setRageStart } = useCombatRound();
+  const {
+    round, setRound, used: turnUsed, toggleUsed: toggleTurnUsed, rageStart, setRageStart, marks, countAttack, toggleRider,
+  } = useCombatRound();
   const [tableModeOpen, setTableModeOpen] = useState(false);
   const [restOpen, setRestOpen] = useState<RestKind | null>(null);
+  const [offhandId, setOffhandId] = useState<string | null>(null);
+  const [oaId, setOaId] = useState<string | null>(null);
+  const [openFeature, setOpenFeature] = useState<string | null>(null);
 
   if (!character) return null;
 
   const { combat, resources, meta, attacks } = character;
   const { stoneEndurance, healerKit } = resources;
+  const largeForm = resources.largeForm;
   const rageActive = resources.rpiRages.active;
   const rageDamage =
     BARBARIAN_LEVELS.find((l) => l.level === meta.level)?.rageDamage ?? 2;
-  const offhandAttack = attacks.find((a) => a.properties.includes("Light"));
   // The hand needs at least two weapons to be worth fanning.
   const showHand = attacksView === "hand" && attacks.length >= 2;
   const handSelected = showHand ? attacks.find((a) => a.id === handSelectedId) : undefined;
   const hasRecklessAttack = character.features.some(
     (f) => f.name === "Reckless Attack"
   );
+  // The weapon picked in the hand/wheel; the list view has no selection.
+  const selectedAttack =
+    attacksView === "radial" && attacks.length >= 2
+      ? attacks.find((a) => a.id === handSelectedId) ?? attacks[0]
+      : handSelected;
+  const lightAttacks = attacks.filter((a) => a.properties.includes("Light"));
+  // XPHB Light: the Bonus Action attack follows an Attack action made with a Light weapon.
+  const offhandReady = !!selectedAttack?.properties.includes("Light");
+  const offhandWeapon =
+    lightAttacks.find((a) => a.id === offhandId) ??
+    lightAttacks.find((a) => a.id !== selectedAttack?.id) ??
+    lightAttacks[0];
+  // Opportunity Attacks are melee; a thrown-only entry ("20/60 ft") can't make one.
+  const meleeAttacks = attacks.filter((a) => !a.range.includes("/"));
+  const oaWeapon =
+    meleeAttacks.find((a) => a.id === oaId) ??
+    (selectedAttack && meleeAttacks.includes(selectedAttack) ? selectedAttack : meleeAttacks[0]);
+  const hasLargeForm = character.features.some((f) => f.name === "Large Form" && f.level <= meta.level);
+  const featuresAt = (t: FeatureTiming) =>
+    character.features.filter((f) => f.level <= meta.level && featureTiming(f) === t);
 
   const slots = resources.rpiRages.slots?.length === resources.rpiRages.total
     ? resources.rpiRages.slots
     : Array.from({ length: resources.rpiRages.total }, (_, i) => i < resources.rpiRages.remaining);
 
   const char = character;
+  // Once-per-turn riders are only locked during combat: outside it there's no turn to reset them.
+  const turnTracking = round > 0 ? { usedRiders: marks.riders, onToggleRider: toggleRider } : {};
+  const attacksPerAction = character.features.some((f) => f.name === "Extra Attack" && f.level <= meta.level) ? 2 : 1;
+  // XPHB Rage: it lasts to the end of your next turn unless that turn you attack, force a save or take a Bonus Action.
+  const rageExtended = rageStart === round || marks.attacks > 0 || turnUsed.includes("bonus");
   function renderAttackRow(a: Attack, i: number) {
     return (
       <AttackRow
@@ -120,7 +154,10 @@ export function CombatTab() {
         attack={a}
         rageActive={rageActive}
         rageDamage={rageDamage}
-        recklessActive={combat.recklessActive}
+        edge={ruleEdge(char, { kind: "attack", attack: a })}
+        riders={damageRiders(char, a, rageDamage)}
+        {...turnTracking}
+        onHitRolled={() => round > 0 && countAttack()}
         exhaustionLevel={combat.exhaustionLevel}
         attackMagicBonus={computeAttackMagicBonus(char, a, "attack")}
         damageMagicBonus={computeAttackMagicBonus(char, a, "damage")}
@@ -150,6 +187,124 @@ export function CombatTab() {
       />
     );
   }
+
+  /** A weapon picker plus one rollable row: the off-hand attack and the Opportunity Attack. */
+  function renderPickedAttack(opts: {
+    options: Attack[];
+    picked: Attack;
+    onPick: (id: string) => void;
+    attack: Attack;
+    riders: boolean;
+    onHitRolled: () => void;
+  }) {
+    return (
+      <div className="space-y-1.5">
+        {opts.options.length > 1 && (
+          <div className="flex flex-wrap gap-1.5">
+            {opts.options.map((a) => (
+              <GhostChip key={a.id} solid={a.id === opts.picked.id} onClick={() => opts.onPick(a.id)}>
+                {a.name}
+              </GhostChip>
+            ))}
+          </div>
+        )}
+        <AttackRow
+          attack={opts.attack}
+          rageActive={rageActive}
+          rageDamage={rageDamage}
+          edge={ruleEdge(char, { kind: "attack", attack: opts.attack })}
+          riders={opts.riders ? damageRiders(char, opts.attack, rageDamage) : []}
+          {...turnTracking}
+          onHitRolled={opts.onHitRolled}
+          exhaustionLevel={combat.exhaustionLevel}
+          attackMagicBonus={computeAttackMagicBonus(char, opts.picked, "attack")}
+          damageMagicBonus={computeAttackMagicBonus(char, opts.picked, "damage")}
+        />
+      </div>
+    );
+  }
+
+  const markTurn = (item: "bonus" | "reaction") => round > 0 && !turnUsed.includes(item) && toggleTurnUsed(item);
+
+  function renderOffhand() {
+    if (!offhandWeapon) return null;
+    return renderPickedAttack({
+      options: lightAttacks,
+      picked: offhandWeapon,
+      onPick: setOffhandId,
+      attack: { ...offhandWeapon, id: `${offhandWeapon.id}-offhand`, damage: baseDice(offhandWeapon.damage), versatileDamage: null },
+      riders: true,
+      // The off-hand attack is the Bonus Action, not part of the Attack action's count.
+      onHitRolled: () => markTurn("bonus"),
+    });
+  }
+
+  function renderOpportunity() {
+    if (!oaWeapon) return null;
+    return renderPickedAttack({
+      options: meleeAttacks,
+      picked: oaWeapon,
+      onPick: setOaId,
+      attack: { ...oaWeapon, id: `${oaWeapon.id}-oa` },
+      // Divine Fury and Frenzy work only on your own turn; an Opportunity Attack happens on theirs.
+      riders: false,
+      onHitRolled: () => markTurn("reaction"),
+    });
+  }
+
+  function renderFeature(f: Feature) {
+    const open = openFeature === f.name;
+    const text = stripMarkdown(f.description);
+    return (
+      <div key={f.name}>
+        <CompactRow
+          name={f.name}
+          meta={open ? f.source : text.length > 90 ? `${text.slice(0, 90)}…` : text}
+          onClick={() => setOpenFeature(open ? null : f.name)}
+          right={<span className="text-muted text-xs">{open ? "−" : "+"}</span>}
+        />
+        {open && (
+          <div className="text-sm text-foreground/85 stone-card rounded-xl p-3 mt-1">
+            <Markdown>{f.description}</Markdown>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const recklessRow = hasRecklessAttack && (
+    <CompactRow
+      name="Reckless Attack"
+      meta={
+        combat.recklessActive
+          ? "Activo hasta tu próximo turno · Ventaja en ataques con FUE · te atacan con Ventaja"
+          : "Se decide en tu primer ataque del turno · no gasta acción"
+      }
+      onClick={() => updateCombat({ recklessActive: !combat.recklessActive })}
+      right={
+        <GhostChip solid={combat.recklessActive}>
+          {combat.recklessActive ? "desactivar" : "activar"}
+        </GhostChip>
+      }
+    />
+  );
+
+  // What the rules are doing for you right now, in plain words.
+  const riderRef = selectedAttack ?? attacks[0];
+  const activeEffects = [
+    rageActive &&
+      `Rage: Ventaja en pruebas y salvaciones de FUE · Resistencia a Bludgeoning, Piercing y Slashing · +${rageDamage} daño con FUE`,
+    rageActive &&
+      round > 0 &&
+      (rageExtended
+        ? "Rage extendida este turno ✓"
+        : "Rage sin extender: atacá, forzá una salvación o usá una Bonus Action antes de terminar el turno"),
+    largeForm.active && "Large Form: tamaño Large · +10 ft de Velocidad · Ventaja en pruebas de FUE",
+    combat.recklessActive && "Reckless Attack: Ventaja en ataques con FUE · los ataques contra vos tienen Ventaja",
+    ruleEdge(character, { kind: "save", ability: "dex" }).adv.includes("Danger Sense") &&
+      "Danger Sense: Ventaja en salvaciones de DES",
+    ...(riderRef ? damageRiders(character, riderRef, rageDamage).map((r) => `${r.name}: +${r.dice} · ${r.note}`) : []),
+  ].filter((e): e is string => !!e);
 
   function toggleRageSlot(index: number) {
     const newSlots = [...slots];
@@ -260,6 +415,23 @@ export function CombatTab() {
   // Reckless Attack lasts "until the start of your next turn": a new round ends it.
   function changeRound(next: number) {
     if (combat.recklessActive && (next > round || next === 0)) updateCombat({ recklessActive: false });
+    // A forced save can't be seen from here, so ask instead of ending it.
+    if (rageActive && round > 0 && next > round && !rageExtended) {
+      toast("¿Extendiste la Rage? Sin atacar, forzar una salvación ni usar una Bonus Action, terminó.", {
+        icon: "🔥",
+        duration: 10000,
+        action: {
+          label: "Terminar Rage",
+          onClick: () => {
+            update((c) => ({
+              ...c,
+              resources: { ...c.resources, rpiRages: { ...c.resources.rpiRages, active: false } },
+            }));
+            setRageStart(0);
+          },
+        },
+      });
+    }
     setRound(next);
     // Raged before initiative: count from the first round.
     if (rageActive && rageStart === 0 && next > 0) setRageStart(next);
@@ -269,11 +441,12 @@ export function CombatTab() {
   const displayAc = combat.armorClass + tempAcMod;
   const magicAcBonus = sumMagicBonus(character, "ac");
   const speedReduction = 5 * combat.exhaustionLevel;
-  const effectiveSpeed = Math.max(0, combat.speed - speedReduction);
+  // Large Form: +10 ft Speed while it lasts (Goliath, XPHB).
+  const effectiveSpeed = Math.max(0, combat.speed + (largeForm.active ? 10 : 0) - speedReduction);
 
   async function rollInitiative() {
     const total = combat.initiative + exhaustionPenalty(combat.exhaustionLevel);
-    const { roll } = await rollD20Mode(total, diceRollMode);
+    const { roll } = await rollD20WithRuleEdge(total, ruleEdge(char, { kind: "initiative" }).edge, diceRollMode);
     setInitiativeRoll(roll);
   }
 
@@ -291,6 +464,7 @@ export function CombatTab() {
         showExplicitMagicTag={magicItemIndicator === "explicit-tag"}
         initiative={combat.initiative}
         initiativeRoll={initiativeRoll}
+        initiativeEdge={ruleEdge(character, { kind: "initiative" })}
         inspiration={meta.inspiration}
         effectiveSpeed={effectiveSpeed}
         speedReduction={speedReduction}
@@ -371,6 +545,9 @@ export function CombatTab() {
             >
               Fin
             </button>
+            <span className="font-numeric text-xs text-muted" title="Ataques de la acción Attack este turno">
+              ⚔ {marks.attacks}/{attacksPerAction}
+            </span>
           </>
         ) : (
           <button
@@ -392,6 +569,15 @@ export function CombatTab() {
       </div>
 
       <RollEdgeToggle conditions={combat.conditions} />
+
+      {activeEffects.length > 0 && (
+        <div className="stone-card rounded-xl px-3 py-2 text-sm space-y-1" aria-label="Efectos activos">
+          <p className="font-heading italic text-sm text-muted">Activo ahora · se aplica solo</p>
+          {activeEffects.map((e) => (
+            <p key={e} className="leading-snug">{e}</p>
+          ))}
+        </div>
+      )}
 
       <div className="rule-line" />
 
@@ -504,6 +690,7 @@ export function CombatTab() {
           ) : undefined
         }
       >
+        {recklessRow && <div className="mb-2">{recklessRow}</div>}
         {attacksView === "radial" && attacks.length >= 2 ? (
           (() => {
             const current = attacks.find((a) => a.id === handSelectedId) ?? attacks[0];
@@ -520,6 +707,14 @@ export function CombatTab() {
           </>
         ) : (
           attacks.map(renderAttackRow)
+        )}
+        {offhandReady && (
+          <div className="mb-2 rounded-xl border border-accent/50 p-2">
+            <p className="font-heading text-sm text-accent mb-1.5">
+              Disponible · ataque con la otra mano (Bonus Action)
+            </p>
+            {renderOffhand()}
+          </div>
         )}
         <button
           onClick={() => setAttackModalState("add")}
@@ -613,6 +808,7 @@ export function CombatTab() {
             />
           </div>
         ))}
+        {featuresAt("action").map(renderFeature)}
         <CompactRow
           conditional
           name="Acciones estándar"
@@ -626,30 +822,64 @@ export function CombatTab() {
       {/* Bonus Actions */}
       <CollapsibleSection title="Acciones adicionales">
         <div className="space-y-2 text-sm">
-          {hasRecklessAttack && (
+          <CompactRow
+            name="Rage"
+            meta={rageActive ? "Activa · gastar una Bonus Action la extiende" : "Entrar en Rage · gasta 1 uso"}
+            onClick={toggleRageActive}
+            right={<GhostChip solid={rageActive}>{rageActive ? "terminar" : "entrar"}</GhostChip>}
+          />
+          {lightAttacks.length > 0 &&
+            (selectedAttack ? (
+              <CompactRow
+                dim={!offhandReady}
+                name="Ataque con la otra mano"
+                meta={
+                  offhandReady
+                    ? `Disponible tras atacar con ${selectedAttack.name} · tiralo en Acciones`
+                    : `Requiere atacar con un arma Light (${selectedAttack.name} no lo es)`
+                }
+                right={<span className="text-xs text-muted">{offhandReady ? "✓" : "—"}</span>}
+              />
+            ) : (
+              <div>
+                <p className="text-xs text-muted mb-1.5">
+                  Ataque con la otra mano · tras la acción Attack con un arma Light ({lightAttacks.map((a) => a.name).join(", ")}). Sin mod de característica al daño.
+                </p>
+                {renderOffhand()}
+              </div>
+            ))}
+          {hasLargeForm && (
             <CompactRow
-              name="Reckless Attack"
+              name="Large Form"
+              dim={!largeForm.active && largeForm.remaining <= 0}
               meta={
-                combat.recklessActive
-                  ? "Atacantes contra ti tienen ventaja hasta tu próximo turno."
-                  : "ventaja en ataques, das ventaja"
+                largeForm.active
+                  ? "Activa · Large · +10 ft · Ventaja en pruebas de FUE · 10 min · terminarla no gasta acción"
+                  : `Requiere espacio suficiente · ${largeForm.remaining}/${largeForm.total} por descanso largo`
               }
-              onClick={() => updateCombat({ recklessActive: !combat.recklessActive })}
               right={
-                <GhostChip solid={combat.recklessActive}>
-                  {combat.recklessActive ? "desactivar" : "activar"}
+                <GhostChip
+                  solid={largeForm.active}
+                  disabled={!largeForm.active && largeForm.remaining <= 0}
+                  onClick={() => {
+                    if (largeForm.active) {
+                      updateResources({ largeForm: { ...largeForm, active: false } });
+                      return;
+                    }
+                    if (largeForm.remaining <= 0) return;
+                    updateResources({ largeForm: { ...largeForm, active: true, remaining: largeForm.remaining - 1 } });
+                    markTurn("bonus");
+                    toast("Large Form · 1 uso gastado", {
+                      action: { label: "Deshacer", onClick: () => updateResources({ largeForm }) },
+                    });
+                  }}
+                >
+                  {largeForm.active ? "terminar" : "activar"}
                 </GhostChip>
               }
             />
           )}
-          {offhandAttack && (
-            <CompactRow
-              dim
-              name="Offhand Attack"
-              meta={`${offhandAttack.name} · ${baseDice(offhandAttack.damage)} ${offhandAttack.damageType} (sin mod de característica)`}
-              right={<span className="text-xs text-muted">auto</span>}
-            />
-          )}
+          {featuresAt("bonus").map(renderFeature)}
           {getEquippedGrantedActions(character, "bonus").map((item) => (
             <GrantedActionCard
               key={item.id}
@@ -752,12 +982,14 @@ export function CombatTab() {
           </motion.div>
 
           {/* Opportunity Attack */}
-          <CompactRow
-            dim
-            name="Opportunity Attack"
-            meta="Mismas armas que Acciones"
-            right={<span className="text-xs text-muted">—</span>}
-          />
+          {oaWeapon && (
+            <div>
+              <p className="text-xs text-muted mb-1.5">
+                Opportunity Attack · cuando una criatura que ves sale de tu alcance · arma cuerpo a cuerpo
+              </p>
+              {renderOpportunity()}
+            </div>
+          )}
 
           {getEquippedGrantedActions(character, "reaction").map((item) => (
             <GrantedActionCard
@@ -774,6 +1006,8 @@ export function CombatTab() {
             />
           ))}
 
+          {featuresAt("reaction").map(renderFeature)}
+
           {/* Standard reactions compact card */}
           <CompactRow
             conditional
@@ -784,6 +1018,22 @@ export function CombatTab() {
           />
         </div>
       </CollapsibleSection>
+
+      {/* Passive / on-hit features: what's always working for you */}
+      {(featuresAt("onHit").length > 0 || featuresAt("passive").length > 0) && (
+        <CollapsibleSection title="Rasgos y dotes" count={featuresAt("onHit").length + featuresAt("passive").length}>
+          <div className="space-y-2 text-sm">
+            {featuresAt("onHit").length > 0 && (
+              <p className="font-heading italic text-sm text-muted">Al impactar</p>
+            )}
+            {featuresAt("onHit").map(renderFeature)}
+            {featuresAt("passive").length > 0 && (
+              <p className="font-heading italic text-sm text-muted">Siempre activos</p>
+            )}
+            {featuresAt("passive").map(renderFeature)}
+          </div>
+        </CollapsibleSection>
+      )}
 
       {/* Dice Roller */}
       <div ref={dadosSectionRef}>
@@ -832,6 +1082,11 @@ export function CombatTab() {
         isDying={isDying}
         rageRounds={rageActive && rageStart > 0 && round >= rageStart ? round - rageStart + 1 : 0}
         attacks={attacks.map(renderAttackRow)}
+        attacksThisTurn={marks.attacks}
+        attacksPerAction={attacksPerAction}
+        rageExtended={rageExtended}
+        activeEffects={activeEffects}
+        offhand={renderOffhand()}
         reckless={
           hasRecklessAttack
             ? { active: combat.recklessActive, onToggle: () => updateCombat({ recklessActive: !combat.recklessActive }) }

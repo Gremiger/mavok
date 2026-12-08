@@ -7,7 +7,7 @@ export function StatBadge({
   highlight,
   compact = false,
 }: {
-  label: string;
+  label: React.ReactNode;
   value: string | number;
   onClick?: () => void;
   highlight?: boolean;

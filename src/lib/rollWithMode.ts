@@ -63,18 +63,11 @@ export async function rollD20Mode(
   modifier: number,
   mode: AppSettings["diceRollMode"]
 ): Promise<RollWithModeResult> {
-  return rollD20WithEdgeMode(modifier, null, mode);
+  return rollD20WithRuleEdge(modifier, null, mode);
 }
 
-/** A d20 test with rule-given Advantage (Reckless Attack, Danger Sense…). */
-export async function rollD20WithAdvantageMode(
-  modifier: number,
-  mode: AppSettings["diceRollMode"]
-): Promise<RollWithModeResult> {
-  return rollD20WithEdgeMode(modifier, "adv", mode);
-}
-
-async function rollD20WithEdgeMode(
+/** A d20 test with a rule-given edge (Rage, Reckless Attack, Poisoned… — see ruleEdges.ts). */
+export async function rollD20WithRuleEdge(
   modifier: number,
   ruleEdge: D20Edge,
   mode: AppSettings["diceRollMode"]

@@ -2,7 +2,7 @@ import type { DiceThemeId } from "@/data/dice-themes";
 
 export type AbilityScore = "str" | "dex" | "con" | "int" | "wis" | "cha";
 
-export const CURRENT_DATA_VERSION = 13;
+export const CURRENT_DATA_VERSION = 15;
 
 export type PinnedAction =
   | { type: "rage" }
@@ -83,6 +83,8 @@ export interface Resources {
   rpiRages: { total: number; remaining: number; active: boolean; slots: boolean[] };
   healerKit: { total: number; remaining: number };
   stoneEndurance: { total: number; remaining: number };
+  /** Goliath Large Form (character level 5+): 1 use per Long Rest, lasts 10 minutes. */
+  largeForm: { total: number; remaining: number; active: boolean };
 }
 
 export interface Proficiencies {

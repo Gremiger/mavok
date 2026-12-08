@@ -1,5 +1,7 @@
 "use client";
 
+import type { RuleEdge } from "@/lib/ruleEdges";
+import { EdgeBadge } from "@/components/ui/EdgeBadge";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import NumberFlow from "@number-flow/react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
@@ -25,6 +27,8 @@ export interface CombatVitalsProps {
   showExplicitMagicTag: boolean;
   initiative: number;
   initiativeRoll: DiceRoll | null;
+  /** Rule-given edge on Initiative (Feral Instinct, Invisible, Poisoned…). */
+  initiativeEdge: RuleEdge;
   inspiration: boolean;
   effectiveSpeed: number;
   speedReduction: number;
@@ -52,6 +56,7 @@ export function CombatVitals({
   showExplicitMagicTag,
   initiative,
   initiativeRoll,
+  initiativeEdge,
   inspiration,
   effectiveSpeed,
   speedReduction,
@@ -221,7 +226,12 @@ export function CombatVitals({
 
       <div className="relative flex items-center justify-around gap-1.5 mt-2.5 pt-2 border-t border-border/40">
         <StatBadge compact label="Temp" value={`+${tempHp}`} onClick={onOpenTempHp} highlight={tempHp > 0} />
-        <StatBadge compact label="Init" value={formatModifier(initiative)} onClick={onRollInitiative} />
+        <StatBadge
+          compact
+          label={<span className="inline-flex items-center gap-0.5">Init <EdgeBadge edge={initiativeEdge} /></span>}
+          value={formatModifier(initiative)}
+          onClick={onRollInitiative}
+        />
         <span ref={inspRef} className="inline-flex">
           <StatBadge compact label="Insp" value={inspiration ? "★" : "☆"} onClick={toggleInspiration} highlight={inspiration} />
         </span>

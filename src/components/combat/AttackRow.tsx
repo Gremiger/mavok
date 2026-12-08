@@ -5,6 +5,9 @@ import type { Attack } from "@/lib/types";
 import type { DiceRoll } from "@/lib/dice";
 import { computeRageBonus, rollAttackHit, rollAttackDamage } from "@/lib/attackRoll";
 import { exhaustionPenalty } from "@/lib/exhaustion";
+import type { DamageRider, RuleEdge } from "@/lib/ruleEdges";
+import { rollDiceMode } from "@/lib/rollWithMode";
+import { EdgeBadge } from "@/components/ui/EdgeBadge";
 import { formatModifier } from "@/lib/utils";
 import { linkifyConditions } from "@/lib/linkifyConditions";
 import { CONDITIONS } from "@/data/conditions";
@@ -34,7 +37,11 @@ export function AttackRow({
   attack,
   rageActive,
   rageDamage,
-  recklessActive,
+  edge,
+  riders = [],
+  usedRiders = [],
+  onToggleRider,
+  onHitRolled,
   exhaustionLevel,
   attackMagicBonus = 0,
   damageMagicBonus = 0,
@@ -47,7 +54,15 @@ export function AttackRow({
   attack: Attack;
   rageActive: boolean;
   rageDamage: number;
-  recklessActive: boolean;
+  /** Rule-given Advantage/Disadvantage for this weapon (ruleEdge). */
+  edge: RuleEdge;
+  /** On-hit extra damage available now (Frenzy, Divine Fury). */
+  riders?: DamageRider[];
+  /** Riders already spent this turn (once per turn); only tracked during combat. */
+  usedRiders?: string[];
+  onToggleRider?: (name: string) => void;
+  /** Called after each Hit roll, so the turn can count attacks. */
+  onHitRolled?: () => void;
   exhaustionLevel: number;
   attackMagicBonus?: number;
   damageMagicBonus?: number;
@@ -63,7 +78,7 @@ export function AttackRow({
   const [viewingMasteryCondition, setViewingMasteryCondition] = useState<
     string | null
   >(null);
-  const [lastRoll, setLastRoll] = useState<{ roll: DiceRoll; type: "hit" | "damage" } | null>(null);
+  const [lastRoll, setLastRoll] = useState<{ roll: DiceRoll; type: "hit" | "damage"; label?: string } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -98,10 +113,11 @@ export function AttackRow({
   async function handleRollHit() {
     const result = await rollAttackHit(
       attack,
-      { recklessActive, exhaustionLevel },
+      { edge: edge.edge, exhaustionLevel },
       diceRollMode
     );
     setLastRoll({ roll: result, type: "hit" });
+    onHitRolled?.();
   }
 
   async function handleRollDamage() {
@@ -111,6 +127,12 @@ export function AttackRow({
       diceRollMode
     );
     setLastRoll({ roll: result, type: "damage" });
+  }
+
+  async function handleRollRider(r: DamageRider) {
+    const { roll } = await rollDiceMode(r.dice, diceRollMode);
+    setLastRoll({ roll, type: "damage", label: r.name });
+    onToggleRider?.(r.name);
   }
 
   const clearRoll = useCallback(() => setLastRoll(null), []);
@@ -127,6 +149,12 @@ export function AttackRow({
               {attack.name}
             </span>
             {attack.mastery && <span className="ink-stamp">{attack.mastery}</span>}
+            <EdgeBadge edge={edge} />
+            {attack.properties.includes("Light") && (
+              <span title="Light: tras atacar con ella, ataque extra con otra arma Light como Bonus Action" className="shrink-0 text-[0.65rem] leading-4 rounded border border-accent/60 text-accent px-1 font-heading">
+                +1 Bonus
+              </span>
+            )}
           </div>
           <div className="text-xs text-muted mt-0.5">
             {DamageIcon && (
@@ -244,9 +272,36 @@ export function AttackRow({
         <div className="px-3 py-1 border-t border-border">
           <DiceResult
             roll={lastRoll.roll}
-            label={lastRoll.type === "hit" ? "Hit" : "Dmg"}
+            label={lastRoll.label ?? (lastRoll.type === "hit" ? "Hit" : "Dmg")}
             onClear={clearRoll}
           />
+          {lastRoll.type === "damage" && !lastRoll.label && riders.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 my-1.5">
+              {riders.map((r) =>
+                usedRiders.includes(r.name) ? (
+                  <button
+                    key={r.name}
+                    type="button"
+                    onClick={() => onToggleRider?.(r.name)}
+                    className="text-left rounded-lg border border-border px-2 py-1 text-xs text-muted"
+                  >
+                    <span className="font-heading line-through">{r.name}</span> · ya usado este turno
+                    <span className="block underline underline-offset-2">no lo usé · liberar</span>
+                  </button>
+                ) : (
+                  <button
+                    key={r.name}
+                    type="button"
+                    onClick={() => handleRollRider(r)}
+                    className="text-left rounded-lg border border-cord/60 px-2 py-1 text-xs active:scale-95 transition-transform"
+                  >
+                    <span className="font-heading text-cord">+ {r.name} {r.dice}</span>
+                    <span className="block text-muted">{r.note}</span>
+                  </button>
+                )
+              )}
+            </div>
+          )}
           {/* Mastery card: what the weapon's mastery does, dealt right after the attack roll. */}
           {lastRoll.type === "hit" && attack.mastery && attack.masteryEffect && (
             <motion.div
@@ -321,6 +376,12 @@ export function AttackRow({
               )}
             </div>
           )}
+          <EdgeBadge edge={edge} full />
+          {riders.map((r) => (
+            <div key={r.name} className="text-cord">
+              {r.name}: +{r.dice} · {r.note}
+            </div>
+          ))}
           {rageActive && rageBonus > 0 && (
             <div className="text-danger">
               Rage: +{rageDamage} daño incluido

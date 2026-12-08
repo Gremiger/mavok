@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { combineEdges, getNextEdge, setNextEdge } from "./rollEdge";
-import { rollD20Mode, rollD20WithAdvantageMode, rollDiceMode } from "./rollWithMode";
+import { rollD20Mode, rollD20WithRuleEdge, rollDiceMode } from "./rollWithMode";
 import { isD20Crit, isD20Fumble, keptD20, composeEdgeRoll } from "./dice";
 
 describe("combineEdges (XPHB: one of each at most, and they cancel)", () => {
@@ -43,7 +43,7 @@ describe("pending edge in rollWithMode", () => {
 
   it("cancels against rule-given advantage (e.g. Reckless Attack)", async () => {
     setNextEdge("dis");
-    const { roll } = await rollD20WithAdvantageMode(5, "text");
+    const { roll } = await rollD20WithRuleEdge(5, "adv", "text");
     expect(roll.expression).toBe("1d20+5");
     expect(roll.rolls).toHaveLength(1);
   });

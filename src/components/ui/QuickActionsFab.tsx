@@ -21,6 +21,7 @@ import { HpModal } from "@/components/combat/HpModal";
 import { QuickActionsPicker } from "@/components/ui/QuickActionsPicker";
 import { pinnedActionKey, pinnedActionLabel } from "@/lib/quickActions";
 import { rollAttackHit, rollAttackDamage } from "@/lib/attackRoll";
+import { ruleEdge } from "@/lib/ruleEdges";
 import { spendHitDie } from "@/lib/hitDice";
 import { abilityModifier } from "@/lib/utils";
 import { BARBARIAN_LEVELS } from "@/data/barbarian-progression";
@@ -111,7 +112,7 @@ export function QuickActionsFab({ activeTab }: { activeTab: string }) {
         const roll = await rollAttackHit(
           attack,
           {
-            recklessActive: combat.recklessActive,
+            edge: ruleEdge(character!, { kind: "attack", attack }).edge,
             exhaustionLevel: combat.exhaustionLevel,
           },
           diceRollMode

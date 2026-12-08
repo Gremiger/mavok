@@ -21,6 +21,11 @@ export const SUBCLASSES: SubclassData[] = [
         "description": "Channel Rage into Violent Fury Barbarians who walk the Path of the Berserker direct their Rage primarily toward violence. Their path is one of untrammeled fury, and they thrill in the chaos of battle as they allow their Rage to seize and empower them."
       },
       {
+        "name": "Frenzy",
+        "level": 3,
+        "description": "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on your turn with a Strength-based attack. To determine the extra damage, roll a number of d6s equal to your Rage Damage bonus, and add them together. The damage has the same type as the weapon or Unarmed Strike used for the attack."
+      },
+      {
         "name": "Mindless Rage",
         "level": 6,
         "description": "You have Immunity to the Charmed and Frightened conditions while your Rage is active. If you're Charmed or Frightened when you enter your Rage, the condition ends on you."
@@ -45,6 +50,16 @@ export const SUBCLASSES: SubclassData[] = [
         "name": "Path of the Wild Heart",
         "level": 3,
         "description": "Walk in Community with the Animal World Barbarians who follow the Path of the Wild Heart view themselves as kin to animals. These Barbarians learn magical means to communicate with animals, and their Rage heightens their connection to animals as it fills them with supernatural might."
+      },
+      {
+        "name": "Animal Speaker",
+        "level": 3,
+        "description": "You can cast the Beast Sense and Speak with Animals spells but only as Rituals. Wisdom is your spellcasting ability for them."
+      },
+      {
+        "name": "Rage of the Wilds",
+        "level": 3,
+        "description": "Your Rage taps into the primal power of animals. Whenever you activate your Rage, you gain one of the following options of your choice. **Bear:** While your Rage is active, you have Resistance to every damage type except Force, Necrotic, Psychic, and Radiant. **Eagle:** When you activate your Rage, you can take the Disengage and Dash actions as part of that Bonus Action. While your Rage is active, you can take a Bonus Action to take both of those actions. **Wolf:** While your Rage is active, your allies have Advantage on attack rolls against any enemy of yours within 5 feet of you."
       },
       {
         "name": "Aspect of the Wilds",
@@ -73,6 +88,11 @@ export const SUBCLASSES: SubclassData[] = [
         "description": "Trace the Roots and Branches of the Multiverse Barbarians who follow the Path of the World Tree connect with the cosmic tree Yggdrasil through their Rage. This tree grows among the Outer Planes, connecting them to each other and the Material Plane. These Barbarians draw on the tree's magic for vitality and as a means of dimensional travel."
       },
       {
+        "name": "Vitality of the Tree",
+        "level": 3,
+        "description": "Your Rage taps into the life force of the World Tree. You gain the following benefits. **Vitality Surge:** When you activate your Rage, you gain a number of Temporary Hit Points equal to your Barbarian level. **Life-Giving Force:** At the start of each of your turns while your Rage is active, you can choose another creature within 10 feet of yourself to gain Temporary Hit Points. To determine the number of Temporary Hit Points, roll a number of d6s equal to your Rage Damage bonus, and add them together. If any of these Temporary Hit Points remain when your Rage ends, they vanish."
+      },
+      {
         "name": "Branches of the Tree",
         "level": 6,
         "description": "Whenever a creature you can see starts its turn within 30 feet of you while your Rage is active, you can take a Reaction to summon spectral branches of the World Tree around it. The target must succeed on a Strength saving throw (8 plus your Strength modifier and Proficiency) or be teleported to an unoccupied space you can see within 5 feet of yourself or in the nearest unoccupied space you can see. After the target teleports, you can reduce its Speed to 0 until the end of the current turn."
@@ -97,6 +117,16 @@ export const SUBCLASSES: SubclassData[] = [
         "name": "Path of the Zealot",
         "level": 3,
         "description": "Rage in Ecstatic Union with a God Barbarians who walk the Path of the Zealot receive boons from a god or pantheon. These Barbarians experience their Rage as an ecstatic episode of divine union that infuses them with power. They are often allies to the priests and other followers of their god or pantheon."
+      },
+      {
+        "name": "Divine Fury",
+        "level": 3,
+        "description": "You can channel divine power into your strikes. On each of your turns while your Rage is active, the first creature you hit with a weapon or an Unarmed Strike takes extra damage equal to 1d6 plus half your Barbarian level (round down). The extra damage is Necrotic or Radiant; you choose the type each time you deal the damage."
+      },
+      {
+        "name": "Warrior of the Gods",
+        "level": 3,
+        "description": "A divine entity helps ensure you can continue the fight. You have a pool of four d12s that you can spend to heal yourself. As a Bonus Action, you can expend dice from the pool, roll them, and regain a number of Hit Points equal to the roll's total. Your pool regains all expended dice when you finish a Long Rest. The pool's maximum number of dice increases by one when you reach Barbarian levels 6 (5 dice), 12 (6 dice), and 17 (7 dice)."
       },
       {
         "name": "Fanatical Focus",

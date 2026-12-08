@@ -1,5 +1,6 @@
 import { CURRENT_DATA_VERSION } from "./types";
 import { WEAPONS } from "../data/weapons";
+import { SUBCLASSES } from "../data/subclasses";
 
 type MigrationFn = (data: Record<string, unknown>) => Record<string, unknown>;
 
@@ -255,6 +256,39 @@ const MIGRATIONS: Record<number, MigrationFn> = {
           item.attuned = false;
         }
       }
+    }
+
+    return d;
+  },
+
+  // The extractor used to drop the level-3 subclass features (Frenzy, Divine Fury…):
+  // add any feature of the chosen subclass the character's level already grants.
+  14: (data) => {
+    const d = data as Record<string, unknown>;
+    d._version = 14;
+
+    const meta = d.meta as { subclass?: string | null; level?: number } | undefined;
+    const features = d.features as Array<{ name: string }> | undefined;
+    const sub = SUBCLASSES.find((s) => s.name === meta?.subclass);
+    if (sub && Array.isArray(features)) {
+      for (const f of sub.features) {
+        if (f.level <= (meta?.level ?? 0) && !features.some((x) => x.name === f.name)) {
+          features.push({ name: f.name, source: sub.name, description: f.description, level: f.level } as { name: string });
+        }
+      }
+    }
+
+    return d;
+  },
+
+  // Large Form (Goliath, level 5) becomes a tracked use with an on/off state.
+  15: (data) => {
+    const d = data as Record<string, unknown>;
+    d._version = 15;
+
+    const resources = d.resources as Record<string, unknown> | undefined;
+    if (resources && !resources.largeForm) {
+      resources.largeForm = { total: 1, remaining: 1, active: false };
     }
 
     return d;

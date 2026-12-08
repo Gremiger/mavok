@@ -55,6 +55,7 @@ export const MAVOK_DEFAULT: Character = {
     rpiRages: { total: 2, remaining: 2, active: false, slots: [true, true] },
     healerKit: { total: 10, remaining: 10 },
     stoneEndurance: { total: 2, remaining: 2 },
+    largeForm: { total: 1, remaining: 1, active: false },
   },
   savingThrows: {
     str: { proficient: true },

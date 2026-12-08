@@ -192,6 +192,21 @@ describe("migrateCharacterData", () => {
     expect(result.inventory[1].requiresAttunement).toBe(true);
     expect(result.inventory[1].attuned).toBe(true);
   });
+
+  it("migration 14 adds the level-3 subclass features the old extractor dropped", () => {
+    const raw = JSON.stringify({
+      _version: 13,
+      meta: { proficiencyBonus: 2, level: 3, subclass: "Path of the Zealot" },
+      resources: { rpiRages: { total: 3, remaining: 3, slots: [true, true, true] } },
+      combat: { maxHp: 30, currentHp: 30 },
+      features: [{ name: "Path of the Zealot", source: "Path of the Zealot", description: "", level: 3 }],
+      inventory: [],
+      levelUpHistory: [],
+    });
+    const result = JSON.parse(migrateCharacterData(raw).data);
+    const names = result.features.map((f: { name: string }) => f.name);
+    expect(names).toEqual(["Path of the Zealot", "Divine Fury", "Warrior of the Gods"]);
+  });
 });
 
 describe("migration backup pruning", () => {
@@ -210,5 +225,21 @@ describe("migration backup pruning", () => {
     expect(kept).not.toContain(old[0]);
     expect(kept).not.toContain(old[1]);
     localStorage.clear();
+  });
+});
+
+describe("migration 15", () => {
+  it("adds an unused Large Form tracker", () => {
+    const raw = JSON.stringify({
+      _version: 14,
+      meta: { proficiencyBonus: 2, level: 5 },
+      resources: { rpiRages: { total: 3, remaining: 3, slots: [true, true, true] }, stoneEndurance: { total: 3, remaining: 3 } },
+      combat: { maxHp: 50, currentHp: 50 },
+      features: [],
+      inventory: [],
+      levelUpHistory: [],
+    });
+    const result = JSON.parse(migrateCharacterData(raw).data);
+    expect(result.resources.largeForm).toEqual({ total: 1, remaining: 1, active: false });
   });
 });

@@ -54,37 +54,23 @@ describe("rollAttackHit", () => {
   it("rolls a single d20 without reckless", async () => {
     const result = await rollAttackHit(
       makeAttack(),
-      { recklessActive: false, exhaustionLevel: 0 },
+      { edge: null, exhaustionLevel: 0 },
       "text"
     );
     expect(result.rolls).toHaveLength(1);
     expect(result.modifier).toBe(5);
   });
 
-  it("rolls with advantage (2 dice) when reckless on a STR-based attack", async () => {
-    const result = await rollAttackHit(
-      makeAttack(),
-      { recklessActive: true, exhaustionLevel: 0 },
-      "text"
-    );
+  it("rolls 2 dice when given a rule edge", async () => {
+    const result = await rollAttackHit(makeAttack(), { edge: "adv", exhaustionLevel: 0 }, "text");
     expect(result.rolls).toHaveLength(2);
     expect(result.modifier).toBe(5);
-  });
-
-  it("does not grant advantage on a Finesse weapon even if reckless", async () => {
-    const finesse = makeAttack({ properties: ["Finesse"] });
-    const result = await rollAttackHit(
-      finesse,
-      { recklessActive: true, exhaustionLevel: 0 },
-      "text"
-    );
-    expect(result.rolls).toHaveLength(1);
   });
 
   it("subtracts the exhaustion penalty from the modifier", async () => {
     const result = await rollAttackHit(
       makeAttack(),
-      { recklessActive: false, exhaustionLevel: 3 },
+      { edge: null, exhaustionLevel: 3 },
       "text"
     );
     expect(result.modifier).toBe(5 - 6);

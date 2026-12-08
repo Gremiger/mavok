@@ -7,6 +7,29 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v16",
+    date: "2026-12-08",
+    title: "Ventajas automáticas y rasgos de subclase",
+    summary: [
+      "Subclase: vuelven los rasgos de nivel 3 que faltaban (Frenzy, Divine Fury, Warrior of the Gods, Rage of the Wilds, Vitality of the Tree, Animal Speaker); se agregan solos a tu personaje",
+      "Ventaja y Desventaja se aplican solas y se ven en cada tirada: Rage en pruebas y salvaciones de FUE, Reckless Attack, Danger Sense, Feral Instinct y condiciones como Poisoned, Prone o Restrained",
+      "Combate: «Activo ahora» resume qué te dan Rage, Reckless y tus rasgos en este momento",
+      "Reckless Attack pasa a Acciones: es una decisión en tu primer ataque, no una Bonus Action",
+      "Ataque con la otra mano: aparece disponible al elegir un arma Light, se puede tirar, y las armas Light llevan la marca «+1 Bonus»",
+      "Divine Fury y Frenzy: tras tirar daño, un botón tira el daño extra",
+      "Combate: tus rasgos y dotes aparecen donde se usan (Bonus Action, Reacción, al impactar, siempre activos)",
+      "Daño recibido: en Rage se aplica la Resistencia (mitad, redondeando abajo) y Stone's Endurance se tira desde el mismo cuadro, en el orden del XPHB",
+      "Los campos de daño, curación y Temp HP abren el teclado numérico",
+      "La Rage termina sola si caés a 0 HP o quedás Incapacitated; al pasar de ronda sin extenderla te pregunta",
+      "Divine Fury y Frenzy se marcan como usados por turno (con opción de liberar si fue un error)",
+      "Contador de ataques de la acción Attack por turno (2 con Extra Attack), también en Modo mesa",
+      "Opportunity Attack se puede tirar, con tus armas cuerpo a cuerpo",
+      "Large Form (nivel 5): activala desde Acciones adicionales: +10 ft y Ventaja en pruebas de FUE; se recupera en descanso largo",
+      "Iniciativa muestra si tirás con Ventaja o Desventaja",
+      "Modo mesa: muestra «Activo ahora» y el ataque con la otra mano",
+    ],
+  },
+  {
     version: "v15",
     date: "2026-12-04",
     title: "Reliquias, sobres y un retrato vivo",

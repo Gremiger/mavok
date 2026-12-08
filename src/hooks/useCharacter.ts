@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
+import { endRageIfIncapacitated } from "@/lib/ruleEdges";
 import type {
   Character,
   InventoryItem,
@@ -81,7 +82,13 @@ export function useCharacter(id: string = "mavok-1") {
 
   const updateCombat = useCallback(
     (patch: Partial<Character["combat"]>) =>
-      update((c) => ({ ...c, combat: { ...c.combat, ...patch } })),
+      update((c) => {
+        const next = endRageIfIncapacitated({ ...c, combat: { ...c.combat, ...patch } });
+        // The fixed id keeps StrictMode's double-run updater from showing it twice.
+        if (next.resources.rpiRages.active !== c.resources.rpiRages.active)
+          toast("Rage terminada: quedaste Incapacitated", { id: "rage-ended", icon: "💨" });
+        return next;
+      }),
     [update]
   );
 

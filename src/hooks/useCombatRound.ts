@@ -5,6 +5,23 @@ import { useCallback, useState } from "react";
 const ROUND_KEY = "mavok_combat_round";
 const USED_KEY = "mavok_turn_used";
 const RAGE_KEY = "mavok_rage_start_round";
+const MARKS_KEY = "mavok_turn_marks";
+
+/** What happened this turn that rules care about: attack rolls made, once-per-turn riders spent. */
+export interface TurnMarks {
+  attacks: number;
+  riders: string[];
+}
+const NO_MARKS: TurnMarks = { attacks: 0, riders: [] };
+
+function loadMarks(): TurnMarks {
+  try {
+    const m = JSON.parse(localStorage.getItem(MARKS_KEY) ?? "null");
+    return m && typeof m.attacks === "number" && Array.isArray(m.riders) ? m : NO_MARKS;
+  } catch {
+    return NO_MARKS;
+  }
+}
 
 export const TURN_ITEMS = ["action", "bonus", "reaction", "move"] as const;
 export type TurnItem = (typeof TURN_ITEMS)[number];
@@ -40,6 +57,7 @@ export function useCombatRound() {
     return Number.isInteger(n) && n > 0 ? n : 0;
   });
   const [used, setUsed] = useState<TurnItem[]>(loadUsed);
+  const [marks, setMarksState] = useState<TurnMarks>(loadMarks);
   // Round the current Rage began in (0 = unknown: not raging, or raged outside combat).
   const [rageStart, setRageStartState] = useState(() => Number(localStorage.getItem(RAGE_KEY)) || 0);
 
@@ -47,8 +65,10 @@ export function useCombatRound() {
     const value = Math.max(0, Math.floor(next));
     setRoundState(value);
     setUsed([]);
+    setMarksState(NO_MARKS);
     store(ROUND_KEY, value > 0 ? String(value) : null);
     store(USED_KEY, null);
+    store(MARKS_KEY, null);
     if (value === 0) {
       setRageStartState(0);
       store(RAGE_KEY, null);
@@ -68,5 +88,22 @@ export function useCombatRound() {
     });
   }, []);
 
-  return { round, setRound, used, toggleUsed, rageStart, setRageStart };
+  const updateMarks = useCallback((fn: (m: TurnMarks) => TurnMarks) => {
+    setMarksState((prev) => {
+      const next = fn(prev);
+      store(MARKS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+  const countAttack = useCallback(() => updateMarks((m) => ({ ...m, attacks: m.attacks + 1 })), [updateMarks]);
+  const toggleRider = useCallback(
+    (name: string) =>
+      updateMarks((m) => ({
+        ...m,
+        riders: m.riders.includes(name) ? m.riders.filter((r) => r !== name) : [...m.riders, name],
+      })),
+    [updateMarks]
+  );
+
+  return { round, setRound, used, toggleUsed, rageStart, setRageStart, marks, countAttack, toggleRider };
 }

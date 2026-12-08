@@ -740,10 +740,24 @@ function extractSubclasses() {
     }
   }
 
+  // The level-3 "Path of X" intro only references its real features (Frenzy, Divine Fury…)
+  // via refSubclassFeature entries; list each referenced feature on its own.
+  const refsOf = (shortName: string, name: string, level: number) =>
+    ((raw.subclassFeature as Record<string, unknown>[]) || [])
+      .filter((sf) => sf.source === "XPHB" && sf.subclassShortName === shortName && sf.name === name && sf.level === level)
+      .flatMap((sf) => (sf.entries as Record<string, unknown>[]) || [])
+      .filter((e) => typeof e === "object" && e?.type === "refSubclassFeature")
+      .map((e) => {
+        const parts = (e.subclassFeature as string).split("|");
+        return { name: parts[0], level: parseInt(parts[5]) };
+      });
+
   const enriched = subclasses.map(
     (sc: { name: string; shortName: string; features: { name: string; level: number }[] }) => ({
       ...sc,
-      features: sc.features.map((f: { name: string; level: number }) => ({
+      features: sc.features
+        .flatMap((f) => [f, ...refsOf(sc.shortName, f.name, f.level)])
+        .map((f: { name: string; level: number }) => ({
         ...f,
         description:
           featureDescriptions[`${sc.shortName}|${f.name}|${f.level}`] || "",

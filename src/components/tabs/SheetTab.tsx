@@ -9,13 +9,14 @@ import { GhostChip } from "@/components/ui/GhostChip";
 import { DiceResult } from "@/components/ui/DiceResult";
 import { FeatsBrowserModal } from "@/components/sheet/FeatsBrowserModal";
 import { Markdown } from "@/components/ui/Markdown";
-import { Zap } from "lucide-react";
+import { EdgeBadge } from "@/components/ui/EdgeBadge";
 import { Portrait, portraitState, PORTRAIT_CAPTION } from "@/components/sheet/Portrait";
 import { DramaticCheck, withRemainder, type CheckPart, type DramaticCheckData } from "@/components/sheet/DramaticCheck";
 import { splitNameHighlight } from "@/lib/nameHighlight";
 import type { AbilityScore } from "@/lib/types";
 import type { DiceRoll } from "@/lib/dice";
-import { rollD20Mode, rollD20WithAdvantageMode } from "@/lib/rollWithMode";
+import { rollD20WithRuleEdge } from "@/lib/rollWithMode";
+import { ruleEdge } from "@/lib/ruleEdges";
 import { describeWeaponMastery } from "@/lib/weaponMatch";
 import { exhaustionPenalty } from "@/lib/exhaustion";
 import {
@@ -71,7 +72,8 @@ export function SheetTab() {
     combat,
   } = character;
 
-  const hasDangerSense = features.some((f) => f.name === "Danger Sense");
+  const checkEdge = (ab: AbilityScore) => ruleEdge(character, { kind: "check", ability: ab });
+  const saveEdge = (ab: AbilityScore) => ruleEdge(character, { kind: "save", ability: ab });
   const primalKnowledgeActive =
     resources.rpiRages.active &&
     features.some((f) => f.name === "Primal Knowledge");
@@ -94,7 +96,7 @@ export function SheetTab() {
 
   async function rollAbility(ab: AbilityScore) {
     const mod = abilityModifier(attributes[ab]) + exhaustionPenalty(combat.exhaustionLevel);
-    const { roll: result } = await rollD20Mode(mod, diceRollMode);
+    const { roll: result } = await rollD20WithRuleEdge(mod, checkEdge(ab).edge, diceRollMode);
     show(`ability-${ab}`, `Prueba de ${abilityName(ab)}`, result, [
       { label: abilityLabel(ab), value: abilityModifier(attributes[ab]) },
       exhaustion,
@@ -103,10 +105,7 @@ export function SheetTab() {
 
   async function rollSave(ab: AbilityScore) {
     const total = saveTotal(character!, ab) + exhaustionPenalty(combat.exhaustionLevel);
-    const { roll: result } =
-      ab === "dex" && hasDangerSense
-        ? await rollD20WithAdvantageMode(total, diceRollMode)
-        : await rollD20Mode(total, diceRollMode);
+    const { roll: result } = await rollD20WithRuleEdge(total, saveEdge(ab).edge, diceRollMode);
     show(`save-${ab}`, `Salvación de ${abilityName(ab)}`, result, [
       { label: abilityLabel(ab), value: abilityModifier(attributes[ab]) },
       prof(!!savingThrows[ab]?.proficient),
@@ -116,8 +115,8 @@ export function SheetTab() {
 
   async function rollSkill(key: string) {
     const total = skillTotal(character!, key) + exhaustionPenalty(combat.exhaustionLevel);
-    const { roll: result } = await rollD20Mode(total, diceRollMode);
     const skill = skills[key];
+    const { roll: result } = await rollD20WithRuleEdge(total, checkEdge(skill.attribute).edge, diceRollMode);
     show(`skill-${key}`, skillLabel(key), result, [
       { label: abilityLabel(skill.attribute), value: abilityModifier(attributes[skill.attribute]) },
       prof(!!skill.proficient),
@@ -132,7 +131,8 @@ export function SheetTab() {
       strMod +
       (skill?.proficient ? meta.proficiencyBonus : 0) +
       exhaustionPenalty(combat.exhaustionLevel);
-    const { roll: result } = await rollD20Mode(total, diceRollMode);
+    // Primal Knowledge turns it into a Strength check, so Rage's Advantage applies.
+    const { roll: result } = await rollD20WithRuleEdge(total, checkEdge("str").edge, diceRollMode);
     show(`skill-str-${key}`, `${skillLabel(key)} (FUE)`, result, [
       { label: "FUE", value: strMod },
       prof(!!skill?.proficient),
@@ -159,6 +159,7 @@ export function SheetTab() {
                 ({abilityLabelShort(skill.attribute)})
               </span>
             )}
+            <EdgeBadge edge={checkEdge(skill.attribute)} />
           </div>
           <span className="font-numeric font-semibold text-accent">
             {formatModifier(skillTotal(character!, key) + exhaustionPenalty(combat.exhaustionLevel))}
@@ -265,7 +266,9 @@ export function SheetTab() {
               onClick={() => rollAbility(ab)}
               className="stone-card rounded-xl px-1 pt-2 pb-2.5 text-center active:scale-[0.97] transition-transform duration-150 cursor-pointer"
             >
-              <div className="italic text-xs text-muted truncate">{abilityName(ab)}</div>
+              <div className="italic text-xs text-muted truncate flex items-center justify-center gap-1">
+                {abilityName(ab)} <EdgeBadge edge={checkEdge(ab)} />
+              </div>
               <div className="font-numeric font-black text-[1.8rem] leading-tight text-foreground">
                 {formatModifier(abilityModifier(attributes[ab]) + exhaustionPenalty(combat.exhaustionLevel))}
               </div>
@@ -299,16 +302,7 @@ export function SheetTab() {
                   aria-hidden="true"
                 />
                 <span>{abilityName(ab)}</span>
-                {ab === "dex" && hasDangerSense && (
-                  <span
-                    role="img"
-                    title="Ventaja automática (Danger Sense)"
-                    aria-label="Ventaja automática (Danger Sense)"
-                    className="inline-flex"
-                  >
-                    <Zap size={12} strokeWidth={1.5} className="text-accent" aria-hidden="true" />
-                  </span>
-                )}
+                <EdgeBadge edge={saveEdge(ab)} full />
               </div>
               <span className="font-numeric font-semibold text-accent">
                 {formatModifier(saveTotal(character, ab) + exhaustionPenalty(combat.exhaustionLevel))}

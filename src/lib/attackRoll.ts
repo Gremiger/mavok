@@ -1,6 +1,7 @@
 import type { Attack, AppSettings } from "./types";
 import type { DiceRoll } from "./dice";
-import { rollD20Mode, rollD20WithAdvantageMode, rollDiceMode } from "./rollWithMode";
+import { rollD20WithRuleEdge, rollDiceMode } from "./rollWithMode";
+import type { D20Edge } from "./rollEdge";
 import { exhaustionPenalty } from "./exhaustion";
 
 export function isStrBasedAttack(attack: Attack): boolean {
@@ -29,14 +30,12 @@ export function computeRageBonus(
 
 export async function rollAttackHit(
   attack: Attack,
-  opts: { recklessActive: boolean; exhaustionLevel: number },
+  /** edge: from ruleEdge() (Reckless Attack, Poisoned…). */
+  opts: { edge: D20Edge; exhaustionLevel: number },
   mode: AppSettings["diceRollMode"]
 ): Promise<DiceRoll> {
   const bonus = attack.attackBonus + exhaustionPenalty(opts.exhaustionLevel);
-  const { roll } =
-    opts.recklessActive && isStrBasedAttack(attack)
-      ? await rollD20WithAdvantageMode(bonus, mode)
-      : await rollD20Mode(bonus, mode);
+  const { roll } = await rollD20WithRuleEdge(bonus, opts.edge, mode);
   return roll;
 }
 

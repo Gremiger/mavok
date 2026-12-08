@@ -77,6 +77,7 @@ export function RestModals({
           ...c.resources.stoneEndurance,
           remaining: c.resources.stoneEndurance.total,
         },
+        largeForm: { ...c.resources.largeForm, remaining: c.resources.largeForm.total, active: false },
       },
       inventory: c.inventory.map((item) =>
         item.grantedAction?.charges

@@ -38,6 +38,11 @@ export function TableMode({
   isDying,
   rageRounds,
   attacks,
+  attacksThisTurn,
+  attacksPerAction,
+  rageExtended,
+  activeEffects,
+  offhand,
   reckless,
 }: {
   open: boolean;
@@ -56,6 +61,15 @@ export function TableMode({
   rageRounds: number;
   /** The attack rows, already wired by CombatTab (Hit/Dmg roll from here too). */
   attacks: ReactNode;
+  /** Hit rolls made this turn, against what one Attack action allows (2 with Extra Attack). */
+  attacksThisTurn: number;
+  attacksPerAction: number;
+  /** Whether this turn already extends the Rage (attack, Bonus Action, or the turn it began). */
+  rageExtended: boolean;
+  /** "Activo ahora" lines from CombatTab: what Rage, Reckless and features give right now. */
+  activeEffects: string[];
+  /** The Light weapon's Bonus Action attack row, or null without Light weapons. */
+  offhand: ReactNode;
   reckless?: { active: boolean; onToggle: () => void };
 }) {
   const { character, updateCombat } = useCharacterContext();
@@ -182,6 +196,12 @@ export function TableMode({
           </section>
         )}
 
+        {round > 0 && (
+          <p className={`text-center font-heading text-lg ${attacksThisTurn >= attacksPerAction ? "text-muted" : "text-foreground"}`}>
+            Ataques de la acción Attack · <span className="font-numeric">{attacksThisTurn}/{attacksPerAction}</span>
+          </p>
+        )}
+
         {/* HP */}
         {isDying ? (
           <section className="stone-card rounded-2xl p-4">
@@ -271,6 +291,11 @@ export function TableMode({
                 : `Ronda ${rageRounds} de Rage · máx. 100 (10 min)`}
             </p>
           )}
+          {rage.active && round > 0 && (
+            <p className={`text-center font-heading text-lg ${rageExtended ? "text-success" : "text-danger"}`}>
+              {rageExtended ? "Rage extendida este turno ✓" : "Sin extender: atacá, forzá una salvación o usá una Bonus Action"}
+            </p>
+          )}
           {rage.active && (
             <RageEffects rageDamage={rageDamage} className="pt-3 border-t border-cord/30 text-base text-center" />
           )}
@@ -295,7 +320,21 @@ export function TableMode({
             </button>
           )}
           <RollEdgeToggle conditions={combat.conditions} />
+          {activeEffects.length > 0 && (
+            <div className="stone-card rounded-2xl p-3 text-base leading-snug space-y-1">
+              <p className="font-heading italic text-sm text-muted">Activo ahora · se aplica solo</p>
+              {activeEffects.map((e) => (
+                <p key={e}>{e}</p>
+              ))}
+            </div>
+          )}
           <div>{attacks}</div>
+          {offhand && (
+            <div>
+              <p className="font-heading text-lg text-accent mb-1.5">Otra mano · Bonus Action, tras atacar con un arma Light</p>
+              {offhand}
+            </div>
+          )}
         </section>
 
         {/* Conditions */}

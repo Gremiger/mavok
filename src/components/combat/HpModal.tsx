@@ -4,6 +4,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/Modal";
 import { haptics, tapHaptic } from "@/lib/haptics";
+import { useCharacterContext } from "@/lib/context";
+import { rollDiceMode } from "@/lib/rollWithMode";
+import { applyDamage } from "@/lib/damage";
+import { abilityModifier } from "@/lib/utils";
 
 export function HpModal({
   open,
@@ -20,17 +24,40 @@ export function HpModal({
   tempHp: number;
   onApply: (newHp: number, newTempHp: number) => void;
 }) {
+  const { character, updateResources } = useCharacterContext();
   const [mode, setMode] = useState<"damage" | "heal" | "temp">("damage");
   const [amount, setAmount] = useState("");
+  // Rage's Resistance covers Bludgeoning, Piercing and Slashing; most hits are one of them.
+  const [resistant, setResistant] = useState(true);
+  const [stoneRoll, setStoneRoll] = useState<number | null>(null);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setResistant(true);
+      setStoneRoll(null);
+    }
+  }
+
+  const raging = !!character?.resources.rpiRages.active;
+  const stone = character?.resources.stoneEndurance;
+  const canStone =
+    !!stone && stone.remaining > 0 && !!character?.features.some((f) => f.name === "Stone's Endurance");
+  const conMod = character ? abilityModifier(character.attributes.con) : 0;
+  const val = parseInt(amount);
+  const preview =
+    mode === "damage" && val > 0
+      ? applyDamage({ amount: val, reduction: stoneRoll ?? 0, resistant: raging && resistant, hp: currentHp, temp: tempHp })
+      : null;
+
+  async function rollStone() {
+    // Text roll: the 3D dice (z-95) would play hidden behind this sheet (z-100).
+    const { roll } = await rollDiceMode(`1d12${conMod >= 0 ? "+" : ""}${conMod}`, "text");
+    setStoneRoll(roll.total);
+  }
 
   function apply() {
-    const signMatch = amount.match(/^([+-])(\d+)$/);
-    const effectiveMode = signMatch
-      ? signMatch[1] === "-"
-        ? "damage"
-        : "heal"
-      : mode;
-    const val = signMatch ? parseInt(signMatch[2]) : parseInt(amount);
+    const effectiveMode = mode;
     if (isNaN(val) || val <= 0) return;
 
     if (effectiveMode === "temp") {
@@ -39,27 +66,26 @@ export function HpModal({
       onApply(Math.min(currentHp + val, maxHp), tempHp);
       haptics.heal();
     } else {
-      let remaining = val;
-      let newTemp = tempHp;
-      let newHp = currentHp;
-      if (newTemp > 0) {
-        const absorbed = Math.min(newTemp, remaining);
-        newTemp -= absorbed;
-        remaining -= absorbed;
-      }
-      newHp = Math.max(0, newHp - remaining);
+      const { hp: newHp, temp: newTemp } = preview!;
+      // The reaction is spent when the damage lands, so closing the sheet without applying keeps it.
+      if (stoneRoll !== null && stone) updateResources({ stoneEndurance: { ...stone, remaining: stone.remaining - 1 } });
       onApply(newHp, newTemp);
       if (newHp === 0 && currentHp > 0) haptics.down(); else haptics.damage();
     }
     // Restores the values this modal opened with; a mistyped hit is the common case.
+    const usedStone = effectiveMode === "damage" && stoneRoll !== null && stone;
     const undo = {
       label: "Deshacer",
-      onClick: () => onApply(currentHp, tempHp),
+      onClick: () => {
+        onApply(currentHp, tempHp);
+        if (usedStone) updateResources({ stoneEndurance: stone });
+      },
     };
-    if (effectiveMode === "damage") toast(`-${val} HP`, { icon: "💥", action: undo });
+    if (effectiveMode === "damage") toast(`-${preview!.taken} HP`, { icon: "💥", action: undo });
     else if (effectiveMode === "heal") toast(`+${val} HP`, { icon: "💚", action: undo });
     else toast(`Temp HP: ${Math.max(tempHp, val)}`, { icon: "🛡️", action: undo });
     setAmount("");
+    setStoneRoll(null);
     onClose();
   }
 
@@ -88,10 +114,14 @@ export function HpModal({
 
         <input
           type="text"
-          inputMode="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          placeholder="Cantidad (o +5 / -8)"
+          onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") apply();
+          }}
+          placeholder="Cantidad"
           className="w-full bg-background border border-border rounded-lg p-3 text-center text-2xl font-heading text-foreground"
           autoFocus
         />
@@ -111,6 +141,42 @@ export function HpModal({
             </button>
           ))}
         </div>
+
+        {mode === "damage" && (raging || canStone) && (
+          <div className="flex flex-wrap gap-2">
+            {raging && (
+              <button
+                type="button"
+                aria-pressed={resistant}
+                onClick={() => setResistant((r) => !r)}
+                className={`flex-1 py-2 px-2 rounded-lg text-xs border ${resistant ? "border-cord text-cord" : "border-border text-muted"}`}
+              >
+                {resistant ? "½ Resistencia (Rage)" : "Sin resistencia"}
+                <span className="block text-muted">Bludgeoning · Piercing · Slashing</span>
+              </button>
+            )}
+            {(canStone || stoneRoll !== null) && (
+              <button
+                type="button"
+                onClick={stoneRoll === null ? rollStone : () => setStoneRoll(null)}
+                className={`flex-1 py-2 px-2 rounded-lg text-xs border ${stoneRoll !== null ? "border-accent text-accent" : "border-border text-muted"}`}
+              >
+                {stoneRoll === null ? "Stone's Endurance" : `−${stoneRoll} Stone's Endurance`}
+                <span className="block text-muted">
+                  {stoneRoll === null ? `Reacción · 1d12${conMod >= 0 ? "+" : ""}${conMod} · ${stone!.remaining}/${stone!.total}` : "tocá para quitar"}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {preview && (stoneRoll !== null || (raging && resistant)) && (
+          <p className="text-center text-sm text-muted">
+            {val}
+            {stoneRoll !== null && ` − ${stoneRoll}`}
+            {raging && resistant && " → ½"} = <span className="font-numeric text-foreground">{preview.taken}</span> de daño
+          </p>
+        )}
 
         <button
           ref={tapHaptic}
