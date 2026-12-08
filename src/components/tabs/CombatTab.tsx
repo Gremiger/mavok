@@ -40,7 +40,9 @@ import { Swords, Dices, Maximize2 } from "lucide-react";
 import { TableMode } from "@/components/combat/TableMode";
 import { RollEdgeToggle } from "@/components/ui/RollEdgeToggle";
 import { RestModals, type RestKind } from "@/components/rest/RestModals";
-import { useCombatRound } from "@/hooks/useCombatRound";
+import { useCombatRound, type TurnItem } from "@/hooks/useCombatRound";
+import { TurnGuide } from "@/components/combat/TurnGuide";
+import type { StepAction } from "@/lib/turnGuide";
 
 // Light's extra attack drops the ability modifier unless it's negative (XPHB), so only a "+N" goes.
 function baseDice(damage: string): string {
@@ -158,7 +160,7 @@ export function CombatTab() {
         edge={ruleEdge(char, { kind: "attack", attack: a })}
         riders={damageRiders(char, a, rageDamage)}
         {...turnTracking}
-        onHitRolled={() => round > 0 && countAttack()}
+        onHitRolled={() => round > 0 && countAttack(a.properties.includes("Light"))}
         exhaustionLevel={combat.exhaustionLevel}
         attackMagicBonus={computeAttackMagicBonus(char, a, "attack")}
         damageMagicBonus={computeAttackMagicBonus(char, a, "damage")}
@@ -227,7 +229,53 @@ export function CombatTab() {
     );
   }
 
-  const markTurn = (item: "bonus" | "reaction") => round > 0 && !turnUsed.includes(item) && toggleTurnUsed(item);
+  const markTurn = (item: TurnItem) => round > 0 && !turnUsed.includes(item) && toggleTurnUsed(item);
+
+  function toggleLargeForm() {
+    if (largeForm.active) {
+      updateResources({ largeForm: { ...largeForm, active: false } });
+      return;
+    }
+    if (largeForm.remaining <= 0) return;
+    updateResources({ largeForm: { ...largeForm, active: true, remaining: largeForm.remaining - 1 } });
+    markTurn("bonus");
+    toast("Large Form · 1 uso gastado", {
+      action: { label: "Deshacer", onClick: () => updateResources({ largeForm }) },
+    });
+  }
+
+  function onTurnAction(action: Exclude<StepAction, "skip">) {
+    const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    switch (action) {
+      case "reckless-on":
+        updateCombat({ recklessActive: true });
+        break;
+      case "go-attacks":
+        scrollTo("mesa-attacks");
+        break;
+      case "go-offhand":
+        scrollTo("mesa-offhand");
+        break;
+      case "other-action":
+        markTurn("action");
+        break;
+      case "rage":
+        toggleRageActive();
+        break;
+      case "large-form":
+        toggleLargeForm();
+        break;
+      case "bonus-other":
+        markTurn("bonus");
+        break;
+      case "move":
+        markTurn("move");
+        break;
+      case "end-turn":
+        changeRound(round + 1);
+        break;
+    }
+  }
 
   function renderOffhand() {
     if (!offhandWeapon) return null;
@@ -874,18 +922,7 @@ export function CombatTab() {
                 <GhostChip
                   solid={largeForm.active}
                   disabled={!largeForm.active && largeForm.remaining <= 0}
-                  onClick={() => {
-                    if (largeForm.active) {
-                      updateResources({ largeForm: { ...largeForm, active: false } });
-                      return;
-                    }
-                    if (largeForm.remaining <= 0) return;
-                    updateResources({ largeForm: { ...largeForm, active: true, remaining: largeForm.remaining - 1 } });
-                    markTurn("bonus");
-                    toast("Large Form · 1 uso gastado", {
-                      action: { label: "Deshacer", onClick: () => updateResources({ largeForm }) },
-                    });
-                  }}
+                  onClick={toggleLargeForm}
                 >
                   {largeForm.active ? "terminar" : "activar"}
                 </GhostChip>
@@ -1095,11 +1132,30 @@ export function CombatTab() {
         isDying={isDying}
         rageRounds={rageActive && rageStart > 0 && round >= rageStart ? round - rageStart + 1 : 0}
         attacks={attacks.map(renderAttackRow)}
-        attacksThisTurn={marks.attacks}
-        attacksPerAction={attacksPerAction}
         rageExtended={rageExtended}
         activeEffects={activeEffects}
         offhand={renderOffhand()}
+        turnGuide={
+          <TurnGuide
+            round={round}
+            onAction={onTurnAction}
+            state={{
+              canReckless: hasRecklessAttack,
+              recklessActive: combat.recklessActive,
+              attacks: marks.attacks,
+              attacksPerAction,
+              lightHit: marks.lightHit,
+              hasOffhand: lightAttacks.length > 0,
+              used: turnUsed,
+              rageActive,
+              rageUsesLeft: slots.filter(Boolean).length,
+              rageExtended,
+              largeFormReady: hasLargeForm && !largeForm.active && largeForm.remaining > 0,
+              bonusFeatures: featuresAt("bonus").map((f) => f.name),
+              speed: effectiveSpeed,
+            }}
+          />
+        }
         reckless={
           hasRecklessAttack
             ? { active: combat.recklessActive, onToggle: () => updateCombat({ recklessActive: !combat.recklessActive }) }

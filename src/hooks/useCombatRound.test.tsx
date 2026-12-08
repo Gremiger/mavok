@@ -32,9 +32,9 @@ describe("useCombatRound turn marks", () => {
   test("counts attacks and locks a rider until released, then a new round clears both", () => {
     act(() => root.render(<Probe />));
     act(() => api.setRound(1));
-    act(() => api.countAttack());
+    act(() => api.countAttack(true));
     act(() => api.toggleRider("Divine Fury"));
-    expect(api.marks).toEqual({ attacks: 1, riders: ["Divine Fury"] });
+    expect(api.marks).toEqual({ attacks: 1, riders: ["Divine Fury"], lightHit: true });
 
     // "no lo usé · liberar" undoes a misclick
     act(() => api.toggleRider("Divine Fury"));
@@ -42,7 +42,7 @@ describe("useCombatRound turn marks", () => {
     act(() => api.toggleRider("Divine Fury"));
 
     act(() => api.setRound(2));
-    expect(api.marks).toEqual({ attacks: 0, riders: [] });
+    expect(api.marks).toEqual({ attacks: 0, riders: [], lightHit: false });
   });
 
   test("survives a reload mid-turn", () => {

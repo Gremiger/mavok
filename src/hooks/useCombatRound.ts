@@ -11,13 +11,15 @@ const MARKS_KEY = "mavok_turn_marks";
 export interface TurnMarks {
   attacks: number;
   riders: string[];
+  /** An attack this turn was made with a Light weapon: the off-hand attack is open (XPHB Light). */
+  lightHit: boolean;
 }
-const NO_MARKS: TurnMarks = { attacks: 0, riders: [] };
+const NO_MARKS: TurnMarks = { attacks: 0, riders: [], lightHit: false };
 
 function loadMarks(): TurnMarks {
   try {
     const m = JSON.parse(localStorage.getItem(MARKS_KEY) ?? "null");
-    return m && typeof m.attacks === "number" && Array.isArray(m.riders) ? m : NO_MARKS;
+    return m && typeof m.attacks === "number" && Array.isArray(m.riders) ? { ...m, lightHit: !!m.lightHit } : NO_MARKS;
   } catch {
     return NO_MARKS;
   }
@@ -95,7 +97,10 @@ export function useCombatRound() {
       return next;
     });
   }, []);
-  const countAttack = useCallback(() => updateMarks((m) => ({ ...m, attacks: m.attacks + 1 })), [updateMarks]);
+  const countAttack = useCallback(
+    (light: boolean) => updateMarks((m) => ({ ...m, attacks: m.attacks + 1, lightHit: m.lightHit || light })),
+    [updateMarks]
+  );
   const toggleRider = useCallback(
     (name: string) =>
       updateMarks((m) => ({

@@ -7,6 +7,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v17",
+    date: "2026-12-08",
+    title: "Tu turno, paso a paso",
+    summary: [
+      "Modo mesa: un asistente guía tu turno: Rage antes de atacar → Reckless → ataques (x/2 con Extra Attack) → Bonus Action → movimiento → terminar turno",
+      "La Bonus Action ofrece solo lo que podés hacer ahora: entrar en Rage, la otra mano (si atacaste con un arma Light), Large Form o tus rasgos; y avisa si la Rage está sin extender",
+      "Cada paso se puede saltear; los botones de Acción, Adicional, Reacción y Movimiento siguen ahí",
+    ],
+  },
+  {
     version: "v16",
     date: "2026-12-08",
     title: "Ventajas automáticas y rasgos de subclase",

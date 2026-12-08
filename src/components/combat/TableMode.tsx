@@ -38,11 +38,10 @@ export function TableMode({
   isDying,
   rageRounds,
   attacks,
-  attacksThisTurn,
-  attacksPerAction,
   rageExtended,
   activeEffects,
   offhand,
+  turnGuide,
   reckless,
 }: {
   open: boolean;
@@ -61,15 +60,14 @@ export function TableMode({
   rageRounds: number;
   /** The attack rows, already wired by CombatTab (Hit/Dmg roll from here too). */
   attacks: ReactNode;
-  /** Hit rolls made this turn, against what one Attack action allows (2 with Extra Attack). */
-  attacksThisTurn: number;
-  attacksPerAction: number;
   /** Whether this turn already extends the Rage (attack, Bonus Action, or the turn it began). */
   rageExtended: boolean;
   /** "Activo ahora" lines from CombatTab: what Rage, Reckless and features give right now. */
   activeEffects: string[];
   /** The Light weapon's Bonus Action attack row, or null without Light weapons. */
   offhand: ReactNode;
+  /** The step-by-step turn (TurnGuide), shown during combat. */
+  turnGuide: ReactNode;
   reckless?: { active: boolean; onToggle: () => void };
 }) {
   const { character, updateCombat } = useCharacterContext();
@@ -173,6 +171,8 @@ export function TableMode({
           )}
         </section>
 
+        {round > 0 && turnGuide}
+
         {/* This turn: tap what you've spent; "Siguiente" clears it */}
         {round > 0 && (
           <section className="grid grid-cols-4 gap-2" role="group" aria-label="Este turno">
@@ -194,12 +194,6 @@ export function TableMode({
               );
             })}
           </section>
-        )}
-
-        {round > 0 && (
-          <p className={`text-center font-heading text-lg ${attacksThisTurn >= attacksPerAction ? "text-muted" : "text-foreground"}`}>
-            Ataques de la acción Attack · <span className="font-numeric">{attacksThisTurn}/{attacksPerAction}</span>
-          </p>
         )}
 
         {/* HP */}
@@ -302,7 +296,7 @@ export function TableMode({
 
         <div className="flex flex-col gap-4 landscape:min-h-0 landscape:overflow-y-auto landscape:pb-6">
         {/* Attacks */}
-        <section className="space-y-3" aria-label="Ataques">
+        <section id="mesa-attacks" className="space-y-3 scroll-mt-4" aria-label="Ataques">
           {reckless && (
             <button
               type="button"
@@ -327,7 +321,7 @@ export function TableMode({
           )}
           <div>{attacks}</div>
           {offhand && (
-            <div>
+            <div id="mesa-offhand" className="scroll-mt-4">
               <p className="font-heading text-lg text-accent mb-1.5">Otra mano · Bonus Action, tras atacar con un arma Light</p>
               {offhand}
             </div>
