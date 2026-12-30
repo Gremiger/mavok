@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useLongPress } from "@/hooks/useLongPress";
 import { motion } from "framer-motion";
-import { useCharacterContext, useThemeContext } from "@/lib/context";
+import { useCharacterContext, useCombatRoundContext, useThemeContext } from "@/lib/context";
 import { Tag } from "@/components/ui/Tag";
 import { CompactRow } from "@/components/ui/CompactRow";
 import { GhostChip } from "@/components/ui/GhostChip";
@@ -28,7 +28,7 @@ import type { Attack, InventoryItem } from "@/lib/types";
 import { formatModifier, getEquippedGrantedActions } from "@/lib/utils";
 import { computeAttackMagicBonus, sumMagicBonus } from "@/lib/recalculate";
 import type { DiceRoll } from "@/lib/dice";
-import { rollD20WithRuleEdge } from "@/lib/rollWithMode";
+import { rollD20WithRuleEdge, rollDiceMode } from "@/lib/rollWithMode";
 import { exhaustionPenalty } from "@/lib/exhaustion";
 import { ruleEdge, damageRiders, featureTiming, isIncapacitated, autoFailSave, type FeatureTiming } from "@/lib/ruleEdges";
 import { stripMarkdown } from "@/lib/markdown";
@@ -40,7 +40,10 @@ import { Swords, Dices, Maximize2 } from "lucide-react";
 import { TableMode } from "@/components/combat/TableMode";
 import { RollEdgeToggle } from "@/components/ui/RollEdgeToggle";
 import { RestModals, type RestKind } from "@/components/rest/RestModals";
-import { useCombatRound, type TurnItem } from "@/hooks/useCombatRound";
+import type { TurnItem } from "@/hooks/useCombatRound";
+import { warriorDiceTotal } from "@/lib/hitDice";
+import { WarriorDiceModal } from "@/components/combat/WarriorDiceModal";
+import { rageSlots, useToggleRage } from "@/hooks/useRage";
 import { TurnGuide } from "@/components/combat/TurnGuide";
 import type { StepAction } from "@/lib/turnGuide";
 
@@ -97,11 +100,13 @@ export function CombatTab() {
   const [handSelectedId, setHandSelectedId] = useState<string | null>(null);
   const {
     round, setRound, used: turnUsed, toggleUsed: toggleTurnUsed, rageStart, setRageStart, marks, countAttack, toggleRider,
-  } = useCombatRound();
+  } = useCombatRoundContext();
+  const toggleRageActive = useToggleRage();
   const [tableModeOpen, setTableModeOpen] = useState(false);
   const [restOpen, setRestOpen] = useState<RestKind | null>(null);
   const [offhandId, setOffhandId] = useState<string | null>(null);
   const [oaId, setOaId] = useState<string | null>(null);
+  const [warriorOpen, setWarriorOpen] = useState(false);
   const [openFeature, setOpenFeature] = useState<string | null>(null);
 
   if (!character) return null;
@@ -125,7 +130,8 @@ export function CombatTab() {
       : handSelected;
   const lightAttacks = attacks.filter((a) => a.properties.includes("Light"));
   // XPHB Light: the Bonus Action attack follows an Attack action made with a Light weapon.
-  const offhandReady = !!selectedAttack?.properties.includes("Light");
+  // Once made this turn it stays open, whatever weapon is picked afterwards.
+  const offhandReady = marks.lightHit || !!selectedAttack?.properties.includes("Light");
   const offhandWeapon =
     lightAttacks.find((a) => a.id === offhandId) ??
     lightAttacks.find((a) => a.id !== selectedAttack?.id) ??
@@ -136,12 +142,13 @@ export function CombatTab() {
     meleeAttacks.find((a) => a.id === oaId) ??
     (selectedAttack && meleeAttacks.includes(selectedAttack) ? selectedAttack : meleeAttacks[0]);
   const hasLargeForm = character.features.some((f) => f.name === "Large Form" && f.level <= meta.level);
+  const warriorTotal = warriorDiceTotal(meta.level);
+  const warriorLeft = Math.max(0, warriorTotal - resources.warriorDiceSpent);
+  const canUseWarriorDice = warriorLeft > 0 && combat.currentHp < combat.maxHp && !isIncapacitated(character);
   const featuresAt = (t: FeatureTiming) =>
     character.features.filter((f) => f.level <= meta.level && featureTiming(f) === t);
 
-  const slots = resources.rpiRages.slots?.length === resources.rpiRages.total
-    ? resources.rpiRages.slots
-    : Array.from({ length: resources.rpiRages.total }, (_, i) => i < resources.rpiRages.remaining);
+  const slots = rageSlots(resources.rpiRages);
 
   const char = character;
   // Once-per-turn riders are only locked during combat: outside it there's no turn to reset them.
@@ -238,9 +245,41 @@ export function CombatTab() {
     }
     if (largeForm.remaining <= 0) return;
     updateResources({ largeForm: { ...largeForm, active: true, remaining: largeForm.remaining - 1 } });
-    markTurn("bonus");
+    const markedBonus = round > 0 && !turnUsed.includes("bonus");
+    if (markedBonus) toggleTurnUsed("bonus");
     toast("Large Form · 1 uso gastado", {
-      action: { label: "Deshacer", onClick: () => updateResources({ largeForm }) },
+      action: {
+        label: "Deshacer",
+        onClick: () => {
+          updateResources({ largeForm });
+          if (markedBonus) toggleTurnUsed("bonus");
+        },
+      },
+    });
+  }
+
+  async function spendWarriorDice(dice: number) {
+    setWarriorOpen(false);
+    const { roll } = await rollDiceMode(`${dice}d12`, diceRollMode);
+    const healed = Math.min(roll.total, combat.maxHp - combat.currentHp);
+    const apply = (sign: 1 | -1) =>
+      update((c) => ({
+        ...c,
+        combat: { ...c.combat, currentHp: Math.max(0, Math.min(c.combat.maxHp, c.combat.currentHp + sign * healed)) },
+        resources: { ...c.resources, warriorDiceSpent: Math.max(0, c.resources.warriorDiceSpent + sign * dice) },
+      }));
+    apply(1);
+    const markedBonus = round > 0 && !turnUsed.includes("bonus");
+    if (markedBonus) toggleTurnUsed("bonus");
+    toast(`Warrior of the Gods: ${roll.total} (${roll.rolls.join(", ")}) · +${healed} HP`, {
+      icon: "💚",
+      action: {
+        label: "Deshacer",
+        onClick: () => {
+          apply(-1);
+          if (markedBonus) toggleTurnUsed("bonus");
+        },
+      },
     });
   }
 
@@ -264,6 +303,9 @@ export function CombatTab() {
         break;
       case "large-form":
         toggleLargeForm();
+        break;
+      case "warrior-dice":
+        setWarriorOpen(true);
         break;
       case "bonus-other":
         markTurn("bonus");
@@ -344,12 +386,12 @@ export function CombatTab() {
   const riderRef = selectedAttack ?? attacks[0];
   const activeEffects = [
     rageActive &&
-      `Rage: Ventaja en pruebas y salvaciones de FUE · Resistencia a Bludgeoning, Piercing y Slashing · +${rageDamage} daño con FUE`,
+      `Rage: Ventaja en pruebas y salvaciones de FUE · Resistencia a Bludgeoning, Piercing y Slashing · +${rageDamage} daño con FUE · sin concentración ni hechizos`,
     rageActive &&
       round > 0 &&
       (rageExtended
         ? "Rage extendida este turno ✓"
-        : "Rage sin extender: atacá, forzá una salvación o usá una Bonus Action antes de terminar el turno"),
+        : "⚠️ Rage sin extender: atacá, forzá una salvación o usá una Bonus Action antes de terminar el turno"),
     autoFailSave(character, "str") &&
       `⚠️ ${autoFailSave(character, "str")}: fallás automáticamente las salvaciones de FUE y DES`,
     largeForm.active && "Large Form: tamaño Large · +10 ft de Velocidad · Ventaja en pruebas de FUE",
@@ -399,45 +441,6 @@ export function CombatTab() {
       },
     });
     setStoneEndurancePulseKey((k) => k + 1);
-  }
-
-  function toggleRageActive() {
-    if (rageActive) {
-      updateResources({ rpiRages: { ...resources.rpiRages, active: false } });
-      setRageStart(0);
-      toast("Rage desactivado", { icon: "💨" });
-      return;
-    }
-    if (isIncapacitated(character!)) {
-      toast("No podés entrar en Rage: estás Incapacitated o en 0 HP");
-      return;
-    }
-    // Entering Rage spends a use (XPHB); the last available slot goes first, like the pips read.
-    const spent = slots.lastIndexOf(true);
-    if (spent < 0) {
-      toast("No te quedan usos de Rage");
-      return;
-    }
-    const before = resources.rpiRages;
-    const newSlots = slots.map((s, i) => (i === spent ? false : s));
-    updateResources({
-      rpiRages: { ...before, active: true, slots: newSlots, remaining: newSlots.filter(Boolean).length },
-    });
-    setRageStart(round);
-    // Entering Rage takes the Bonus Action (XPHB); every Rage button comes through here.
-    const markedBonus = round > 0 && !turnUsed.includes("bonus");
-    if (markedBonus) toggleTurnUsed("bonus");
-    toast("Rage activado · 1 uso gastado", {
-      icon: "🔥",
-      action: {
-        label: "Deshacer",
-        onClick: () => {
-          updateResources({ rpiRages: before });
-          setRageStart(0);
-          if (markedBonus) toggleTurnUsed("bonus");
-        },
-      },
-    });
   }
 
   function addCondition(name: string) {
@@ -535,7 +538,6 @@ export function CombatTab() {
           onToggleSlot: toggleRageSlot,
           onToggleActive: toggleRageActive,
         }}
-        rageDamage={rageDamage}
         deathSaves={combat.deathSaves}
         onOpenHp={() => setHpModalOpen(true)}
         onOpenTempHp={() => setTempHpInput(true)}
@@ -576,13 +578,18 @@ export function CombatTab() {
       <div className="stone-card rounded-xl px-3 py-2 flex items-center gap-2">
         {round > 0 ? (
           <>
-            <span className="font-heading italic text-sm text-muted">Ronda</span>
+            <span className="shrink-0 leading-tight">
+              <span className="block font-heading italic text-sm text-muted">Ronda</span>
+              <span className="block font-numeric text-xs text-muted whitespace-nowrap" title="Ataques de la acción Attack este turno">
+                ⚔ {marks.attacks}/{attacksPerAction}
+              </span>
+            </span>
             <span className="font-numeric font-black text-2xl leading-none min-w-[2ch]">{round}</span>
             <button
               type="button"
               aria-label="Ronda anterior"
               onClick={() => setRound(round - 1)}
-              className="w-8 h-8 rounded-lg border border-border text-muted flex items-center justify-center"
+              className="w-8 h-8 shrink-0 rounded-lg border border-border text-muted flex items-center justify-center"
             >
               −
             </button>
@@ -606,9 +613,6 @@ export function CombatTab() {
             >
               Fin
             </button>
-            <span className="font-numeric text-xs text-muted" title="Ataques de la acción Attack este turno">
-              ⚔ {marks.attacks}/{attacksPerAction}
-            </span>
           </>
         ) : (
           <button
@@ -625,7 +629,7 @@ export function CombatTab() {
           aria-label="Modo mesa"
           className="ml-auto shrink-0 whitespace-nowrap flex items-center gap-1.5 px-2 h-8 rounded-lg border border-border text-sm text-muted"
         >
-          <Maximize2 size={14} strokeWidth={1.75} /> Mesa
+          <Maximize2 size={14} strokeWidth={1.75} /> {round === 0 && "Mesa"}
         </button>
       </div>
 
@@ -774,6 +778,7 @@ export function CombatTab() {
             <p className="font-heading text-sm text-accent mb-1.5">
               Disponible · ataque con la otra mano (Bonus Action)
             </p>
+            <p className="text-xs text-muted mb-1.5">Con otra arma Light distinta de la que usaste; dos Handaxes valen.</p>
             {renderOffhand()}
           </div>
         )}
@@ -794,7 +799,7 @@ export function CombatTab() {
           {healerKitEditing ? (
             <CompactRow
               name="Healer's Kit"
-              meta="Acción · estabiliza o cura 1d6+4 HP a una criatura · usos no se recuperan con descansos"
+              meta="Acción · estabiliza a una criatura Unconscious con 0 HP · usos no se recuperan con descansos"
               right={
                 <div className="flex items-center gap-2">
                   <button
@@ -837,7 +842,7 @@ export function CombatTab() {
           ) : (
             <CompactRow
               name="Healer's Kit"
-              meta="Acción · estabiliza o cura 1d6+4 HP a una criatura"
+              meta="Acción · estabiliza a una criatura Unconscious con 0 HP"
               dim={healerKit.remaining <= 0}
               right={
                 <GhostChip
@@ -890,14 +895,16 @@ export function CombatTab() {
             right={<GhostChip solid={rageActive}>{rageActive ? "terminar" : "entrar"}</GhostChip>}
           />
           {lightAttacks.length > 0 &&
-            (selectedAttack ? (
+            (selectedAttack || offhandReady ? (
               <CompactRow
                 dim={!offhandReady}
                 name="Ataque con la otra mano"
                 meta={
-                  offhandReady
-                    ? `Disponible tras atacar con ${selectedAttack.name} · tiralo en Acciones`
-                    : `Requiere atacar con un arma Light (${selectedAttack.name} no lo es)`
+                  marks.lightHit
+                    ? "Disponible: ya atacaste con un arma Light · tiralo en Acciones"
+                    : offhandReady
+                      ? `Disponible tras atacar con ${selectedAttack?.name} · tiralo en Acciones`
+                      : `Requiere atacar con un arma Light (${selectedAttack?.name} no lo es)`
                 }
                 right={<span className="text-xs text-muted">{offhandReady ? "✓" : "—"}</span>}
               />
@@ -929,7 +936,20 @@ export function CombatTab() {
               }
             />
           )}
-          {featuresAt("bonus").map(renderFeature)}
+          {featuresAt("bonus").map((f) =>
+            f.name === "Warrior of the Gods" ? (
+              <div key={f.name}>
+                {renderFeature(f)}
+                <div className="flex justify-end mt-1">
+                  <GhostChip disabled={!canUseWarriorDice} onClick={() => setWarriorOpen(true)}>
+                    curarme · {warriorLeft}/{warriorTotal}d12
+                  </GhostChip>
+                </div>
+              </div>
+            ) : (
+              renderFeature(f)
+            )
+          )}
           {getEquippedGrantedActions(character, "bonus").map((item) => (
             <GrantedActionCard
               key={item.id}
@@ -1110,6 +1130,14 @@ export function CombatTab() {
         </div>
       </CollapsibleSection>
 
+      <WarriorDiceModal
+        open={warriorOpen}
+        onClose={() => setWarriorOpen(false)}
+        remaining={warriorLeft}
+        total={warriorTotal}
+        onSpend={spendWarriorDice}
+      />
+
       <RestModals open={restOpen} onClose={() => setRestOpen(null)} />
 
       <TableMode
@@ -1132,7 +1160,6 @@ export function CombatTab() {
         isDying={isDying}
         rageRounds={rageActive && rageStart > 0 && round >= rageStart ? round - rageStart + 1 : 0}
         attacks={attacks.map(renderAttackRow)}
-        rageExtended={rageExtended}
         activeEffects={activeEffects}
         offhand={renderOffhand()}
         turnGuide={
@@ -1151,7 +1178,9 @@ export function CombatTab() {
               rageUsesLeft: slots.filter(Boolean).length,
               rageExtended,
               largeFormReady: hasLargeForm && !largeForm.active && largeForm.remaining > 0,
-              bonusFeatures: featuresAt("bonus").map((f) => f.name),
+              bonusFeatures: featuresAt("bonus")
+                .map((f) => f.name)
+                .filter((n) => n !== "Warrior of the Gods" || canUseWarriorDice),
               speed: effectiveSpeed,
             }}
           />

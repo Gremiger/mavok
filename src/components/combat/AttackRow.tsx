@@ -150,8 +150,8 @@ export function AttackRow({
         onClick={() => setExpanded(!expanded)}
       >
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-heading text-[1.1875rem] leading-tight text-foreground truncate">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-heading text-[1.1875rem] leading-tight text-foreground break-words min-w-0">
               {attack.name}
             </span>
             {attack.mastery && <span className="ink-stamp">{attack.mastery}</span>}

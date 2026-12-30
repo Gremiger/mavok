@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { useCharacterContext, useGoogleDriveContext } from "@/lib/context";
 import { useThemeContext } from "@/lib/context";
@@ -39,6 +39,15 @@ import { CHANGELOG } from "@/data/changelog";
 import { THEME_META } from "@/hooks/useTheme";
 import { DICE_THEMES } from "@/data/dice-themes";
 import { DiceThemePickerModal } from "@/components/settings/DiceThemePickerModal";
+
+/** A setting's current value, on the right of its row. */
+function SettingValue({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-1.5 text-xs text-accent">
+      {children} <span aria-hidden="true" className="text-muted">›</span>
+    </span>
+  );
+}
 
 export function SettingsTab() {
   const {
@@ -172,16 +181,14 @@ export function SettingsTab() {
                   <span className="w-5 h-5 rounded border-2 border-accent btn-primary flex items-center justify-center text-xs">
                     ✓
                   </span>
-                ) : (
-                  <span className="text-xs text-muted">Tap para cambiar</span>
-                )
+                ) : null
               }
             />
           ))}
           <CompactRow
             onClick={toggleDensity}
-            name={density === "compact" ? "Compacto" : "Espacioso"}
-            right={<span className="text-xs text-muted">Tap para cambiar</span>}
+            name="Densidad"
+            right={<SettingValue>{density === "compact" ? "Compacta" : "Espaciosa"}</SettingValue>}
           />
           <CompactRow
             onClick={() =>
@@ -191,32 +198,27 @@ export function SettingsTab() {
                   : "number-only"
               )
             }
-            name={`Indicador de bonos mágicos: ${
-              magicItemIndicator === "explicit-tag" ? "Etiqueta explícita" : "Solo número"
-            }`}
-            right={<span className="text-xs text-muted">Tap para cambiar</span>}
+            name="Bonos mágicos"
+            right={<SettingValue>{magicItemIndicator === "explicit-tag" ? "Etiqueta explícita" : "Solo número"}</SettingValue>}
           />
           <CompactRow
             onClick={() =>
               setDiceRollMode(diceRollMode === "text" ? "3d" : "text")
             }
-            name={`Modo de tirada: ${diceRollMode === "3d" ? "3D" : "Texto"}`}
-            right={<span className="text-xs text-muted">Tap para cambiar</span>}
+            name="Modo de tirada"
+            right={<SettingValue>{diceRollMode === "3d" ? "3D" : "Texto"}</SettingValue>}
           />
           <CompactRow
             onClick={() =>
               setMotionStyle(motionStyle === "flashy" ? "normal" : "flashy")
             }
-            name={`Animaciones: ${motionStyle === "flashy" ? "Llamativas" : "Normales"}`}
-            right={<span className="text-xs text-muted">Tap para cambiar</span>}
+            name="Animaciones"
+            right={<SettingValue>{motionStyle === "flashy" ? "Llamativas" : "Normales"}</SettingValue>}
           />
           <CompactRow
             onClick={() => setDiceThemePickerOpen(true)}
-            name={`Tema de dados: ${
-              DICE_THEMES.find((t) => t.systemName === diceTheme)?.label ??
-              "Verde clásico"
-            }`}
-            right={<span className="text-xs text-muted">Tap para cambiar</span>}
+            name="Tema de dados"
+            right={<SettingValue>{DICE_THEMES.find((t) => t.systemName === diceTheme)?.label ?? "Verde clásico"}</SettingValue>}
           />
         </div>
       </CollapsibleSection>

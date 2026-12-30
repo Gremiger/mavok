@@ -24,3 +24,8 @@ export async function spendHitDie(
     rollTotal: roll.total,
   };
 }
+
+/** Size of the Warrior of the Gods d12 pool (Zealot, XPHB): 4, +1 at levels 6, 12 and 17. */
+export function warriorDiceTotal(level: number): number {
+  return 4 + [6, 12, 17].filter((l) => level >= l).length;
+}

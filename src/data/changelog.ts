@@ -7,6 +7,27 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v18",
+    date: "2026-12-30",
+    title: "Más claro en la mesa",
+    summary: [
+      "Acciones rápidas: entrar en Rage gasta un uso y tu Bonus Action (con Deshacer), igual que en Combate; y atacar desde ahí cuenta como ataque del turno",
+      "Ataque con la otra mano: si ya atacaste con un arma Light, sigue disponible aunque después elijas otra arma",
+      "Corrección: el Healer's Kit estabiliza a una criatura con 0 HP; no cura 1d6+4 (XPHB)",
+      "Corrección: el descanso largo devuelve todos los dados de golpe, no la mitad (XPHB)",
+      "Corrección: el descanso largo ya no borra tus condiciones; solo baja 1 nivel de Exhaustion (XPHB)",
+      "Corrección: el descanso corto recupera siempre un solo uso de Rage",
+      "Corrección: deshacer Large Form también devuelve la Bonus Action",
+      "Modo mesa: tu vida y tu CA quedan siempre a la vista arriba",
+      "Tu primer ataque del turno tacha la Acción; con Extra Attack el asistente te sigue ofreciendo el segundo",
+      "Warrior of the Gods: reserva de d12 con contador; elegí cuántos tirar para curarte, también desde Modo mesa",
+      "Los botones flotantes se apartan al bajar y vuelven al subir",
+      "Los efectos de la Rage aparecen una sola vez, en «Activo ahora»",
+      "Ajustes muestra el valor actual de cada opción",
+      "Los nombres largos de armas ya no se cortan: se distingue Handaxe (melee) de Handaxe (thrown)",
+    ],
+  },
+  {
     version: "v17",
     date: "2026-12-08",
     title: "Tu turno, paso a paso",

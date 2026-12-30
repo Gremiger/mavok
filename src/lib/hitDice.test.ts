@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { spendHitDie } from "./hitDice";
+import { spendHitDie, warriorDiceTotal } from "./hitDice";
 import type { CombatState } from "./types";
 
 function makeCombat(overrides: Partial<CombatState> = {}): CombatState {
@@ -46,5 +46,11 @@ describe("spendHitDie", () => {
     const result = await spendHitDie(combat, -5);
     expect(result).not.toBeNull();
     expect(result!.healing).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("warriorDiceTotal", () => {
+  it("grows at levels 6, 12 and 17", () => {
+    expect([3, 5, 6, 11, 12, 16, 17, 20].map(warriorDiceTotal)).toEqual([4, 4, 5, 5, 6, 6, 7, 7]);
   });
 });

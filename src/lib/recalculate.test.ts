@@ -89,6 +89,7 @@ function makeCharacter(overrides: Partial<Character> = {}): Character {
       healerKit: { total: 1, remaining: 1 },
       stoneEndurance: { total: 2, remaining: 2 },
       largeForm: { total: 1, remaining: 1, active: false },
+      warriorDiceSpent: 0,
     },
     savingThrows: {
       str: { proficient: true },

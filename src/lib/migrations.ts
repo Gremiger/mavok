@@ -293,6 +293,17 @@ const MIGRATIONS: Record<number, MigrationFn> = {
 
     return d;
   },
+
+  // Warrior of the Gods (Zealot, level 3): the d12 pool becomes a tracked resource.
+  16: (data) => {
+    const d = data as Record<string, unknown>;
+    d._version = 16;
+
+    const resources = d.resources as Record<string, unknown> | undefined;
+    if (resources) resources.warriorDiceSpent ??= 0;
+
+    return d;
+  },
 };
 
 const BACKUP_PREFIX = "mavok_backup_pre_migration_";

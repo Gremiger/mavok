@@ -8,7 +8,7 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { StatBadge } from "@/components/ui/StatBadge";
 import { useEffects } from "@/components/effects/EffectsProvider";
 import { particleSpread } from "@/lib/motion";
-import { RageCluster, type RageClusterProps, RageEffects } from "@/components/combat/RageCluster";
+import { RageCluster, type RageClusterProps } from "@/components/combat/RageCluster";
 import { DeathSaves } from "@/components/combat/DeathSaves";
 import { RageFlames } from "@/components/combat/RageFlames";
 import { DiceResult } from "@/components/ui/DiceResult";
@@ -33,7 +33,6 @@ export interface CombatVitalsProps {
   effectiveSpeed: number;
   speedReduction: number;
   rage: RageClusterProps;
-  rageDamage: number;
   deathSaves: { successes: number; failures: number };
   onOpenHp: () => void;
   onOpenTempHp: () => void;
@@ -61,7 +60,6 @@ export function CombatVitals({
   effectiveSpeed,
   speedReduction,
   rage,
-  rageDamage,
   deathSaves,
   onOpenHp,
   onOpenTempHp,
@@ -219,10 +217,6 @@ export function CombatVitals({
       <div className="relative mt-2.5">
         <RageCluster {...rage} />
       </div>
-
-      {rage.active && (
-        <RageEffects rageDamage={rageDamage} className="relative mt-2.5 pt-2 border-t border-cord/30 text-xs" />
-      )}
 
       <div className="relative flex items-center justify-around gap-1.5 mt-2.5 pt-2 border-t border-border/40">
         <StatBadge compact label="Temp" value={`+${tempHp}`} onClick={onOpenTempHp} highlight={tempHp > 0} />

@@ -98,7 +98,16 @@ export function useCombatRound() {
     });
   }, []);
   const countAttack = useCallback(
-    (light: boolean) => updateMarks((m) => ({ ...m, attacks: m.attacks + 1, lightHit: m.lightHit || light })),
+    (light: boolean) => {
+      updateMarks((m) => ({ ...m, attacks: m.attacks + 1, lightHit: m.lightHit || light }));
+      // The first attack already spends the Action, even with Extra Attack left.
+      setUsed((prev) => {
+        if (prev.includes("action")) return prev;
+        const next: TurnItem[] = [...prev, "action"];
+        store(USED_KEY, JSON.stringify(next));
+        return next;
+      });
+    },
     [updateMarks]
   );
   const toggleRider = useCallback(

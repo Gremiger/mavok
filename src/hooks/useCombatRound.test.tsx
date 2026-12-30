@@ -35,6 +35,7 @@ describe("useCombatRound turn marks", () => {
     act(() => api.countAttack(true));
     act(() => api.toggleRider("Divine Fury"));
     expect(api.marks).toEqual({ attacks: 1, riders: ["Divine Fury"], lightHit: true });
+    expect(api.used).toEqual(["action"]);
 
     // "no lo usé · liberar" undoes a misclick
     act(() => api.toggleRider("Divine Fury"));

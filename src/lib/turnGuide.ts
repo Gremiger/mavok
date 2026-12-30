@@ -27,6 +27,7 @@ export type StepAction =
   | "rage"
   | "go-offhand"
   | "large-form"
+  | "warrior-dice"
   | "bonus-other"
   | "move"
   | "end-turn"
@@ -83,10 +84,13 @@ export function turnSteps(s: TurnState, skipped: StepId[]): TurnStep[] {
     id: "action",
     title: `Acción · Atacar ${s.attacks}/${s.attacksPerAction}`,
     detail: s.attacks > 0 && left > 0 ? `Te ${left === 1 ? "queda 1 ataque" : `quedan ${left} ataques`}` : undefined,
-    done: left <= 0 || s.used.includes("action"),
+    // "action" is also marked by the first attack, so on its own it only closes the step before attacking.
+    done: left <= 0 || (s.attacks === 0 && s.used.includes("action")) || skip("action"),
     actions: [
       { label: s.attacks > 0 ? "Seguir atacando" : "Atacar", action: "go-attacks" },
-      ...(s.attacks === 0 ? [{ label: "Otra acción", action: "other-action" as const }] : []),
+      s.attacks === 0
+        ? { label: "Otra acción", action: "other-action" }
+        : { label: "No ataco más", action: "skip" },
     ],
   });
 
@@ -94,7 +98,8 @@ export function turnSteps(s: TurnState, skipped: StepId[]): TurnStep[] {
   if (!s.rageActive && s.rageUsesLeft > 0) bonus.push({ label: "Entrar en Rage", action: "rage" });
   if (s.lightHit && s.hasOffhand) bonus.push({ label: "Atacar con la otra mano", action: "go-offhand" });
   if (s.largeFormReady) bonus.push({ label: "Large Form", action: "large-form" });
-  for (const name of s.bonusFeatures) bonus.push({ label: name, action: "bonus-other" });
+  for (const name of s.bonusFeatures) 
+    bonus.push({ label: name, action: name === "Warrior of the Gods" ? "warrior-dice" : "bonus-other" });
   if (s.rageActive && !s.rageExtended) bonus.push({ label: "Extender la Rage", action: "bonus-other" });
   bonus.push({ label: "No la uso", action: "skip" });
   steps.push({

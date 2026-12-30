@@ -6,7 +6,7 @@ import { X, Flame, Minus, Swords } from "lucide-react";
 import { RollEdgeToggle } from "@/components/ui/RollEdgeToggle";
 import { useCharacterContext } from "@/lib/context";
 import { DeathSaves } from "@/components/combat/DeathSaves";
-import { RageEffects, type RageClusterProps } from "@/components/combat/RageCluster";
+import type { RageClusterProps } from "@/components/combat/RageCluster";
 import { hpFraction } from "@/lib/hpBar";
 import { haptics, tapHaptic } from "@/lib/haptics";
 import { exhaustionPenalty } from "@/lib/exhaustion";
@@ -38,7 +38,6 @@ export function TableMode({
   isDying,
   rageRounds,
   attacks,
-  rageExtended,
   activeEffects,
   offhand,
   turnGuide,
@@ -60,8 +59,6 @@ export function TableMode({
   rageRounds: number;
   /** The attack rows, already wired by CombatTab (Hit/Dmg roll from here too). */
   attacks: ReactNode;
-  /** Whether this turn already extends the Rage (attack, Bonus Action, or the turn it began). */
-  rageExtended: boolean;
   /** "Activo ahora" lines from CombatTab: what Rage, Reckless and features give right now. */
   activeEffects: string[];
   /** The Light weapon's Bonus Action attack row, or null without Light weapons. */
@@ -121,20 +118,53 @@ export function TableMode({
       style={{ zIndex: 90 }}
     >
       {/* Landscape (phone lying sideways): two columns that scroll on their own. */}
-      <div className="mx-auto max-w-md min-h-dvh flex flex-col gap-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] landscape:max-w-5xl landscape:h-dvh landscape:min-h-0 landscape:grid landscape:grid-cols-2 landscape:grid-rows-[auto_1fr] landscape:gap-x-6 landscape:pb-0">
-        <div className="flex items-center justify-between landscape:col-span-2">
-          <span className="font-heading italic text-muted">Modo mesa · {meta.name}</span>
+      <div className="mx-auto max-w-md min-h-dvh flex flex-col gap-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.5rem,env(safe-area-inset-bottom))] landscape:max-w-5xl landscape:h-dvh landscape:min-h-0 landscape:grid landscape:grid-cols-2 landscape:grid-rows-[auto_1fr] landscape:gap-x-6 landscape:pb-0">
+        {/* Always in sight: HP (tap to change) and AC */}
+        <header className="sticky top-0 z-10 bg-background flex items-center gap-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 landscape:col-span-2">
+          <button
+            type="button"
+            onClick={onOpenHp}
+            disabled={isDying}
+            aria-label={`Puntos de golpe ${combat.currentHp} de ${combat.maxHp}`}
+            className={`${rage.active ? "stone-card-raging" : "stone-card"} flex-1 min-w-0 rounded-2xl px-3 py-2 landscape:py-1 text-left active:scale-[0.98] transition-transform`}
+          >
+            <span className="flex items-baseline gap-2 font-numeric font-black text-6xl landscape:text-4xl leading-none tracking-tight">
+              {combat.currentHp}
+              <span className="text-2xl font-semibold text-muted">/ {combat.maxHp}</span>
+              {combat.tempHp > 0 && <span className="text-xl font-semibold text-accent">+{combat.tempHp}</span>}
+            </span>
+            <span className="hp-bar mt-2 landscape:mt-1 block" aria-hidden="true">
+              <span className="hp-fill" style={{ width: `${hpFraction(combat.currentHp, combat.maxHp) * 100}%` }} />
+            </span>
+          </button>
+          <div className="text-center shrink-0">
+            <span className="block font-numeric font-black text-4xl leading-none">{displayAc}</span>
+            <span className="block font-heading italic text-sm text-muted mt-1">CA</span>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Salir del modo mesa"
-            className="w-11 h-11 -mr-2 flex items-center justify-center rounded-lg text-muted"
+            className="w-11 h-11 -mr-2 shrink-0 flex items-center justify-center rounded-lg text-muted"
           >
             <X size={22} strokeWidth={1.5} />
           </button>
-        </div>
+        </header>
 
 <div className="flex flex-col gap-4 landscape:min-h-0 landscape:overflow-y-auto landscape:pb-6">
+        {isDying && (
+          <section className="stone-card rounded-2xl p-4">
+            <DeathSaves
+              successes={combat.deathSaves.successes}
+              failures={combat.deathSaves.failures}
+              onChange={(s, f) => updateCombat({ deathSaves: { successes: s, failures: f } })}
+              onRegainConsciousness={() =>
+                updateCombat({ currentHp: 1, deathSaves: { successes: 0, failures: 0 } })
+              }
+            />
+          </section>
+        )}
+
         {/* Round */}
         <section className="stone-card rounded-2xl p-3 flex items-center gap-3">
           {round > 0 ? (
@@ -188,7 +218,7 @@ export function TableMode({
                     spent ? "border-border text-muted line-through bg-surface-lo" : "border-accent text-foreground"
                   }`}
                 >
-                  <span className="font-heading text-base">{TURN_LABELS[item]}</span>
+                  <span className="font-heading text-[0.8125rem]">{TURN_LABELS[item]}</span>
                   {item === "move" && <span className="font-numeric text-xs">{effectiveSpeed} ft</span>}
                 </button>
               );
@@ -196,42 +226,9 @@ export function TableMode({
           </section>
         )}
 
-        {/* HP */}
-        {isDying ? (
-          <section className="stone-card rounded-2xl p-4">
-            <DeathSaves
-              successes={combat.deathSaves.successes}
-              failures={combat.deathSaves.failures}
-              onChange={(s, f) => updateCombat({ deathSaves: { successes: s, failures: f } })}
-              onRegainConsciousness={() =>
-                updateCombat({ currentHp: 1, deathSaves: { successes: 0, failures: 0 } })
-              }
-            />
-          </section>
-        ) : (
-          <button
-            type="button"
-            onClick={onOpenHp}
-            className={`${rage.active ? "stone-card-raging" : "stone-card"} rounded-2xl p-4 text-left active:scale-[0.98] transition-transform`}
-          >
-            <span className="block font-heading italic text-muted">Puntos de golpe · tocá para cambiar</span>
-            <span className="block font-numeric font-black text-[6rem] landscape:text-[4.5rem] leading-[0.9] tracking-tight">
-              {combat.currentHp}
-              <span className="text-4xl font-semibold text-muted"> / {combat.maxHp}</span>
-            </span>
-            {combat.tempHp > 0 && (
-              <span className="block font-numeric text-2xl text-accent">+{combat.tempHp} temporales</span>
-            )}
-            <span className="hp-bar mt-3 block" aria-hidden="true">
-              <span className="hp-fill" style={{ width: `${hpFraction(combat.currentHp, combat.maxHp) * 100}%` }} />
-            </span>
-          </button>
-        )}
-
-        {/* AC / speed / rage damage */}
-        <section className="grid grid-cols-3 gap-3 text-center">
+        {/* Speed / rage damage */}
+        <section className="grid grid-cols-2 gap-3 text-center">
           {[
-            ["CA", displayAc],
             ["Velocidad", `${effectiveSpeed} ft`],
             ["Daño Rage", `+${rageDamage}`],
           ].map(([label, value]) => (
@@ -282,21 +279,13 @@ export function TableMode({
                 : `Ronda ${rageRounds} de Rage · máx. 100 (10 min)`}
             </p>
           )}
-          {rage.active && round > 0 && (
-            <p className={`text-center font-heading text-lg ${rageExtended ? "text-success" : "text-danger"}`}>
-              {rageExtended ? "Rage extendida este turno ✓" : "Sin extender: atacá, forzá una salvación o usá una Bonus Action"}
-            </p>
-          )}
-          {rage.active && (
-            <RageEffects rageDamage={rageDamage} className="pt-3 border-t border-cord/30 text-base text-center" />
-          )}
         </section>
 
         </div>
 
         <div className="flex flex-col gap-4 landscape:min-h-0 landscape:overflow-y-auto landscape:pb-6">
         {/* Attacks */}
-        <section id="mesa-attacks" className="space-y-3 scroll-mt-4" aria-label="Ataques">
+        <section id="mesa-attacks" className="space-y-3 scroll-mt-32 landscape:scroll-mt-4" aria-label="Ataques">
           {reckless && (
             <button
               type="button"
@@ -321,7 +310,7 @@ export function TableMode({
           )}
           <div>{attacks}</div>
           {offhand && (
-            <div id="mesa-offhand" className="scroll-mt-4">
+            <div id="mesa-offhand" className="scroll-mt-32 landscape:scroll-mt-4">
               <p className="font-heading text-lg text-accent mb-1.5">Otra mano · Bonus Action, tras atacar con un arma Light</p>
               {offhand}
             </div>

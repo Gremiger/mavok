@@ -14,14 +14,16 @@ import {
   Zap,
   X,
 } from "lucide-react";
-import { useCharacterContext, useThemeContext } from "@/lib/context";
+import { useCharacterContext, useCombatRoundContext, useThemeContext } from "@/lib/context";
+import { useToggleRage } from "@/hooks/useRage";
+import { HIDDEN_FAB, useHiddenOnScroll } from "@/hooks/useHiddenOnScroll";
 import { useLongPress } from "@/hooks/useLongPress";
 import { Modal } from "@/components/ui/Modal";
 import { HpModal } from "@/components/combat/HpModal";
 import { QuickActionsPicker } from "@/components/ui/QuickActionsPicker";
 import { pinnedActionKey, pinnedActionLabel } from "@/lib/quickActions";
 import { rollAttackHit, rollAttackDamage } from "@/lib/attackRoll";
-import { ruleEdge, isIncapacitated } from "@/lib/ruleEdges";
+import { ruleEdge } from "@/lib/ruleEdges";
 import { spendHitDie } from "@/lib/hitDice";
 import { abilityModifier } from "@/lib/utils";
 import { BARBARIAN_LEVELS } from "@/data/barbarian-progression";
@@ -49,6 +51,9 @@ function iconFor(action: PinnedAction) {
 export function QuickActionsFab({ activeTab }: { activeTab: string }) {
   const { character, updateCombat, updateResources, updateQuickActions } =
     useCharacterContext();
+  const { round, countAttack } = useCombatRoundContext();
+  const toggleRage = useToggleRage();
+  const hidden = useHiddenOnScroll();
   const { diceRollMode } = useThemeContext();
   const [expanded, setExpanded] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -74,18 +79,9 @@ export function QuickActionsFab({ activeTab }: { activeTab: string }) {
 
   async function execute(action: PinnedAction) {
     switch (action.type) {
-      case "rage": {
-        const next = !rageActive;
-        if (next && isIncapacitated(character!)) {
-          toast("No podés entrar en Rage: estás Incapacitated o en 0 HP");
-          break;
-        }
-        updateResources({ rpiRages: { ...resources.rpiRages, active: next } });
-        toast(next ? "Rage activado" : "Rage desactivado", {
-          icon: next ? "🔥" : "💨",
-        });
+      case "rage":
+        toggleRage();
         break;
-      }
       case "hitDice": {
         const result = await spendHitDie(combat, conMod);
         if (!result) break;
@@ -121,6 +117,7 @@ export function QuickActionsFab({ activeTab }: { activeTab: string }) {
           },
           diceRollMode
         );
+        if (round > 0) countAttack(attack.properties.includes("Light"));
         toast(`${attack.name}: ${roll.total} (${roll.rolls.join(", ")})`, {
           icon: "🎲",
         });
@@ -151,7 +148,7 @@ export function QuickActionsFab({ activeTab }: { activeTab: string }) {
 
   return (
     <>
-      <div className="fixed right-4 bottom-safe-fab z-40 flex flex-col items-end gap-2">
+      <div className={`fixed right-4 bottom-safe-fab z-40 flex flex-col items-end gap-2 transition ${hidden && !expanded ? HIDDEN_FAB : ""}`}>
         {expanded &&
           quickActions.map((action) => {
             const Icon = iconFor(action);

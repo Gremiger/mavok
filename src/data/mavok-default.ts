@@ -56,6 +56,7 @@ export const MAVOK_DEFAULT: Character = {
     healerKit: { total: 10, remaining: 10 },
     stoneEndurance: { total: 2, remaining: 2 },
     largeForm: { total: 1, remaining: 1, active: false },
+    warriorDiceSpent: 0,
   },
   savingThrows: {
     str: { proficient: true },

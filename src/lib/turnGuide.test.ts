@@ -39,6 +39,13 @@ describe("turnSteps", () => {
     expect(step({ ...s, attacks: 2 }, "action").done).toBe(true);
   });
 
+  it("keeps the second attack open after the first one spends the Action, and lets it be passed", () => {
+    const s: TurnState = { ...base, attacks: 1, attacksPerAction: 2, used: ["action"] };
+    expect(step(s, "action").done).toBe(false);
+    expect(step(s, "action", ["action"]).done).toBe(true);
+    expect(step({ ...base, used: ["action"] }, "action").done).toBe(true);
+  });
+
   it("offers the off-hand attack only after a Light weapon attack", () => {
     expect(labels(base, "bonus")).not.toContain("Atacar con la otra mano");
     expect(labels({ ...base, lightHit: true }, "bonus")).toContain("Atacar con la otra mano");

@@ -243,3 +243,10 @@ describe("migration 15", () => {
     expect(result.resources.largeForm).toEqual({ total: 1, remaining: 1, active: false });
   });
 });
+
+describe("migration 16", () => {
+  it("adds a full Warrior of the Gods pool", () => {
+    const raw = JSON.stringify({ ...makeV1Data(), _version: 15 });
+    expect(JSON.parse(migrateCharacterData(raw).data).resources.warriorDiceSpent).toBe(0);
+  });
+});

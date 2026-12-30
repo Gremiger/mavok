@@ -2,7 +2,7 @@ import type { DiceThemeId } from "@/data/dice-themes";
 
 export type AbilityScore = "str" | "dex" | "con" | "int" | "wis" | "cha";
 
-export const CURRENT_DATA_VERSION = 15;
+export const CURRENT_DATA_VERSION = 16;
 
 export type PinnedAction =
   | { type: "rage" }
@@ -85,6 +85,8 @@ export interface Resources {
   stoneEndurance: { total: number; remaining: number };
   /** Goliath Large Form (character level 5+): 1 use per Long Rest, lasts 10 minutes. */
   largeForm: { total: number; remaining: number; active: boolean };
+  /** d12s spent from the Zealot's Warrior of the Gods pool (its size comes from the level: warriorDiceTotal). */
+  warriorDiceSpent: number;
 }
 
 export interface Proficiencies {

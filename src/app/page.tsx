@@ -11,6 +11,7 @@ import { initGoogleAuth } from "@/lib/googleDrive";
 import { SheetTab } from "@/components/tabs/SheetTab";
 import { CombatTab } from "@/components/tabs/CombatTab";
 import { OfflineBadge } from "@/components/OfflineBadge";
+import { CombatRoundProvider } from "@/components/combat/CombatRoundProvider";
 import { DiceBoxCanvas } from "@/components/DiceBoxCanvas";
 import { QuickActionsFab } from "@/components/ui/QuickActionsFab";
 import { Toaster } from "sonner";
@@ -145,6 +146,7 @@ export default function Home() {
     <CharacterContext.Provider value={charState}>
       <ThemeContext.Provider value={themeState}>
         <GoogleDriveContext.Provider value={driveState}>
+          <CombatRoundProvider>
           <EffectsProvider
             motionStyle={themeState.motionStyle}
             reducedMotion={reducedMotion}
@@ -255,6 +257,7 @@ export default function Home() {
             )}
           </div>
           </EffectsProvider>
+          </CombatRoundProvider>
         </GoogleDriveContext.Provider>
       </ThemeContext.Provider>
     </CharacterContext.Provider>
