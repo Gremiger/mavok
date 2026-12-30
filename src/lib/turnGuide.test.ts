@@ -5,6 +5,7 @@ const base: TurnState = {
   canReckless: true,
   recklessActive: false,
   attacks: 0,
+  forcedSaves: 0,
   attacksPerAction: 1,
   lightHit: false,
   hasOffhand: true,
@@ -31,6 +32,12 @@ describe("turnSteps", () => {
     expect(turnSteps(base, ["rage"]).find((x) => !x.done)?.id).toBe("reckless");
     expect(step({ ...base, attacks: 1 }, "reckless").done).toBe(true);
     expect(turnSteps({ ...base, canReckless: false }, []).some((x) => x.id === "reckless")).toBe(false);
+  });
+
+  it("keeps Reckless open after a Grapple or Shove, which make no attack roll", () => {
+    const s = { ...base, attacks: 1, forcedSaves: 1, attacksPerAction: 2 };
+    expect(step(s, "reckless").done).toBe(false);
+    expect(step({ ...s, attacks: 2 }, "reckless").done).toBe(true);
   });
 
   it("counts attacks against Extra Attack", () => {

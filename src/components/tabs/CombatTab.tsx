@@ -14,6 +14,7 @@ import { CombatVitals } from "@/components/combat/CombatVitals";
 import { HpModal } from "@/components/combat/HpModal";
 import { AttackRow } from "@/components/combat/AttackRow";
 import { DiceRoller } from "@/components/combat/DiceRoller";
+import { GrappleModal } from "@/components/combat/GrappleModal";
 import { StandardActionsModal } from "@/components/combat/StandardActionsModal";
 import { AttackFormModal } from "@/components/combat/AttackFormModal";
 import { GrantedActionCard } from "@/components/combat/GrantedActionCard";
@@ -30,6 +31,7 @@ import { computeAttackMagicBonus, sumMagicBonus } from "@/lib/recalculate";
 import type { DiceRoll } from "@/lib/dice";
 import { rollD20WithRuleEdge, rollDiceMode } from "@/lib/rollWithMode";
 import { exhaustionPenalty } from "@/lib/exhaustion";
+import { currentSpeed, unarmedSaveDC } from "@/lib/strength";
 import { ruleEdge, damageRiders, featureTiming, isIncapacitated, autoFailSave, type FeatureTiming } from "@/lib/ruleEdges";
 import { stripMarkdown } from "@/lib/markdown";
 import type { Feature } from "@/lib/types";
@@ -106,6 +108,7 @@ export function CombatTab() {
   const [restOpen, setRestOpen] = useState<RestKind | null>(null);
   const [offhandId, setOffhandId] = useState<string | null>(null);
   const [oaId, setOaId] = useState<string | null>(null);
+  const [grappleOpen, setGrappleOpen] = useState(false);
   const [warriorOpen, setWarriorOpen] = useState(false);
   const [openFeature, setOpenFeature] = useState<string | null>(null);
 
@@ -291,6 +294,9 @@ export function CombatTab() {
         break;
       case "go-attacks":
         scrollTo("mesa-attacks");
+        break;
+      case "grapple":
+        setGrappleOpen(true);
         break;
       case "go-offhand":
         scrollTo("mesa-offhand");
@@ -505,8 +511,7 @@ export function CombatTab() {
   const displayAc = combat.armorClass + tempAcMod;
   const magicAcBonus = sumMagicBonus(character, "ac");
   const speedReduction = 5 * combat.exhaustionLevel;
-  // Large Form: +10 ft Speed while it lasts (Goliath, XPHB).
-  const effectiveSpeed = Math.max(0, combat.speed + (largeForm.active ? 10 : 0) - speedReduction);
+  const effectiveSpeed = currentSpeed(character);
 
   async function rollInitiative() {
     const total = combat.initiative + exhaustionPenalty(combat.exhaustionLevel);
@@ -876,6 +881,12 @@ export function CombatTab() {
         ))}
         {featuresAt("action").map(renderFeature)}
         <CompactRow
+          name="Agarrar o empujar"
+          meta="Grapple · Shove · reemplaza un ataque, el objetivo se salva"
+          onClick={() => setGrappleOpen(true)}
+          right={<span className="font-numeric text-accent text-sm">CD {unarmedSaveDC(character)}</span>}
+        />
+        <CompactRow
           conditional
           name="Acciones estándar"
           meta="Attack (Grapple · Shove) · Dash · Disengage · Dodge · Help · Hide · Influence · Ready · Search · Study · Utilize"
@@ -1170,6 +1181,7 @@ export function CombatTab() {
               canReckless: hasRecklessAttack,
               recklessActive: combat.recklessActive,
               attacks: marks.attacks,
+              forcedSaves: marks.forcedSaves,
               attacksPerAction,
               lightHit: marks.lightHit,
               hasOffhand: lightAttacks.length > 0,
@@ -1326,6 +1338,12 @@ export function CombatTab() {
           </button>
         </div>
       </Modal>
+
+      <GrappleModal
+        open={grappleOpen}
+        onClose={() => setGrappleOpen(false)}
+        onResolved={() => round > 0 && countAttack(false, true)}
+      />
 
       <StandardActionsModal
         open={standardActionsOpen !== null}

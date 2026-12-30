@@ -11,6 +11,7 @@ import {
   Sword,
   Swords,
   BookOpenCheck,
+  Dumbbell,
   Zap,
   X,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import { HIDDEN_FAB, useHiddenOnScroll } from "@/hooks/useHiddenOnScroll";
 import { useLongPress } from "@/hooks/useLongPress";
 import { Modal } from "@/components/ui/Modal";
 import { HpModal } from "@/components/combat/HpModal";
+import { CanIModal } from "@/components/sheet/CanIModal";
 import { QuickActionsPicker } from "@/components/ui/QuickActionsPicker";
 import { pinnedActionKey, pinnedActionLabel } from "@/lib/quickActions";
 import { rollAttackHit, rollAttackDamage } from "@/lib/attackRoll";
@@ -37,6 +39,8 @@ function iconFor(action: PinnedAction) {
       return Dices;
     case "hpAdjust":
       return HeartPulse;
+    case "canI":
+      return Dumbbell;
     case "resource":
       return action.resource === "healerKit" ? Heart : Shield;
     case "attackRoll":
@@ -58,6 +62,7 @@ export function QuickActionsFab({ activeTab }: { activeTab: string }) {
   const [expanded, setExpanded] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [hpModalOpen, setHpModalOpen] = useState(false);
+  const [canIOpen, setCanIOpen] = useState(false);
   const [definitionAction, setDefinitionAction] = useState<PinnedAction | null>(
     null
   );
@@ -91,6 +96,9 @@ export function QuickActionsFab({ activeTab }: { activeTab: string }) {
       }
       case "hpAdjust":
         setHpModalOpen(true);
+        break;
+      case "canI":
+        setCanIOpen(true);
         break;
       case "resource": {
         const res = resources[action.resource];
@@ -184,6 +192,8 @@ export function QuickActionsFab({ activeTab }: { activeTab: string }) {
         tempHp={combat.tempHp}
         onApply={(hp, temp) => updateCombat({ currentHp: hp, tempHp: temp })}
       />
+
+      <CanIModal open={canIOpen} onClose={() => setCanIOpen(false)} />
 
       <QuickActionsPicker
         open={pickerOpen}

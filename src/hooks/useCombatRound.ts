@@ -10,16 +10,18 @@ const MARKS_KEY = "mavok_turn_marks";
 /** What happened this turn that rules care about: attack rolls made, once-per-turn riders spent. */
 export interface TurnMarks {
   attacks: number;
+  /** Of those, the ones that forced a save instead of an attack roll (Grapple, Shove). */
+  forcedSaves: number;
   riders: string[];
   /** An attack this turn was made with a Light weapon: the off-hand attack is open (XPHB Light). */
   lightHit: boolean;
 }
-const NO_MARKS: TurnMarks = { attacks: 0, riders: [], lightHit: false };
+const NO_MARKS: TurnMarks = { attacks: 0, forcedSaves: 0, riders: [], lightHit: false };
 
 function loadMarks(): TurnMarks {
   try {
     const m = JSON.parse(localStorage.getItem(MARKS_KEY) ?? "null");
-    return m && typeof m.attacks === "number" && Array.isArray(m.riders) ? { ...m, lightHit: !!m.lightHit } : NO_MARKS;
+    return m && typeof m.attacks === "number" && Array.isArray(m.riders) ? { ...NO_MARKS, ...m } : NO_MARKS;
   } catch {
     return NO_MARKS;
   }
@@ -98,8 +100,13 @@ export function useCombatRound() {
     });
   }, []);
   const countAttack = useCallback(
-    (light: boolean) => {
-      updateMarks((m) => ({ ...m, attacks: m.attacks + 1, lightHit: m.lightHit || light }));
+    (light: boolean, forcedSave = false) => {
+      updateMarks((m) => ({
+        ...m,
+        attacks: m.attacks + 1,
+        forcedSaves: m.forcedSaves + (forcedSave ? 1 : 0),
+        lightHit: m.lightHit || light,
+      }));
       // The first attack already spends the Action, even with Extra Attack left.
       setUsed((prev) => {
         if (prev.includes("action")) return prev;

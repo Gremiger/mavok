@@ -5,6 +5,8 @@ export interface TurnState {
   canReckless: boolean;
   recklessActive: boolean;
   attacks: number;
+  /** Attacks spent on Grapple/Shove: no attack roll, so Reckless can still be declared after them. */
+  forcedSaves: number;
   attacksPerAction: number;
   lightHit: boolean;
   hasOffhand: boolean;
@@ -23,6 +25,7 @@ export type StepId = "rage" | "reckless" | "action" | "bonus" | "move" | "end";
 export type StepAction =
   | "reckless-on"
   | "go-attacks"
+  | "grapple"
   | "other-action"
   | "rage"
   | "go-offhand"
@@ -70,8 +73,8 @@ export function turnSteps(s: TurnState, skipped: StepId[]): TurnStep[] {
       title: "Reckless Attack",
       detail: s.recklessActive
         ? "Activo · Ventaja en ataques con FUE · te atacan con Ventaja"
-        : "Se decide antes de tu primer ataque",
-      done: s.recklessActive || s.attacks > 0 || skip("reckless"),
+        : "Se decide en tu primera tirada de ataque",
+      done: s.recklessActive || s.attacks > s.forcedSaves || skip("reckless"),
       actions: [
         { label: "Atacar temerario", action: "reckless-on" },
         { label: "No", action: "skip" },
@@ -88,6 +91,7 @@ export function turnSteps(s: TurnState, skipped: StepId[]): TurnStep[] {
     done: left <= 0 || (s.attacks === 0 && s.used.includes("action")) || skip("action"),
     actions: [
       { label: s.attacks > 0 ? "Seguir atacando" : "Atacar", action: "go-attacks" },
+      { label: "Agarrar o empujar", action: "grapple" },
       s.attacks === 0
         ? { label: "Otra acción", action: "other-action" }
         : { label: "No ataco más", action: "skip" },

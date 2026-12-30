@@ -7,6 +7,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v19",
+    date: "2026-12-30",
+    title: "Fuerza bruta",
+    summary: [
+      "Corrección: Grapple y Shove no son una tirada enfrentada; el objetivo hace una salvación de FUE o DES contra tu CD (XPHB)",
+      "Combate: «Agarrar o empujar» muestra tu CD en grande y qué podés hacer según si el objetivo falla o se salva; también desde el asistente de turno en Modo mesa",
+      "¿Puedo?: cuánto saltás a lo largo y a lo alto, cuánto cargás y cuánto empujás. Está en Ficha y se puede fijar en Acciones rápidas",
+      "Inventario: el peso máximo se duplica mientras Large Form está activa",
+      "El asistente de turno sigue ofreciendo Reckless Attack si tu primer ataque fue Grapple o Shove, que no llevan tirada de ataque",
+    ],
+  },
+  {
     version: "v18",
     date: "2026-12-30",
     title: "Más claro en la mesa",

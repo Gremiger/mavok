@@ -14,6 +14,7 @@ function buildOptions(attacks: Attack[]): PinnedAction[] {
     { type: "rage" },
     { type: "hitDice" },
     { type: "hpAdjust" },
+    { type: "canI" },
     { type: "resource", resource: "healerKit" },
     { type: "resource", resource: "stoneEndurance" },
   ];

@@ -7,6 +7,7 @@ export function pinnedActionKey(action: PinnedAction): string {
     case "rage":
     case "hitDice":
     case "hpAdjust":
+    case "canI":
       return action.type;
     case "resource":
       return `resource:${action.resource}`;
@@ -28,6 +29,8 @@ export function pinnedActionLabel(
       return "Dado de golpe";
     case "hpAdjust":
       return "Ajustar PG";
+    case "canI":
+      return "¿Puedo?";
     case "resource":
       return action.resource === "healerKit"
         ? "Kit de sanador"

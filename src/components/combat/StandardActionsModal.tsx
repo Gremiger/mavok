@@ -19,12 +19,12 @@ const STANDARD_ACTIONS: StandardAction[] = [
       {
         name: "Grapple (Unarmed Strike)",
         description:
-          "Athletics vs Athletics/Acrobatics del objetivo (elige el objetivo). Éxito: aplica condición Grappled. El objetivo no puede ser más de una categoría de tamaño mayor que tú.",
+          "Reemplaza un ataque y no tirás vos: el objetivo hace una salvación de FUE o DES (elige él) contra CD 8 + mod. de FUE + Proficiency. Si falla: condición Grappled. Necesitás una mano libre y que sea como mucho una categoría de tamaño mayor que vos.",
       },
       {
         name: "Shove (Unarmed Strike)",
         description:
-          "Athletics vs Athletics/Acrobatics del objetivo. Éxito: empuja 5 ft. en dirección que elijas o derriba (condición Prone).",
+          "Reemplaza un ataque: el objetivo hace una salvación de FUE o DES (elige él) contra la misma CD. Si falla, elegís: lo empujás 5 ft o queda Prone. Tiene que ser como mucho una categoría de tamaño mayor que vos.",
       },
     ],
   },

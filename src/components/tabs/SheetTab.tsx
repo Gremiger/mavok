@@ -7,6 +7,7 @@ import { RollEdgeToggle } from "@/components/ui/RollEdgeToggle";
 import { CompactRow } from "@/components/ui/CompactRow";
 import { GhostChip } from "@/components/ui/GhostChip";
 import { DiceResult } from "@/components/ui/DiceResult";
+import { CanIModal } from "@/components/sheet/CanIModal";
 import { FeatsBrowserModal } from "@/components/sheet/FeatsBrowserModal";
 import { Markdown } from "@/components/ui/Markdown";
 import { EdgeBadge } from "@/components/ui/EdgeBadge";
@@ -49,6 +50,7 @@ export function SheetTab() {
     roll: DiceRoll;
   } | null>(null);
   const [groupByAbility, setGroupByAbility] = useState(false);
+  const [canIOpen, setCanIOpen] = useState(false);
   const [featsBrowserOpen, setFeatsBrowserOpen] = useState(false);
 
   const ABILITY_ORDER: AbilityScore[] = ["str", "dex", "con", "int", "wis", "cha"];
@@ -296,6 +298,14 @@ export function SheetTab() {
           </div>
         )}
       </CollapsibleSection>
+
+      <CompactRow
+        name="¿Puedo?"
+        meta="Cuánto saltás, cargás y empujás"
+        onClick={() => setCanIOpen(true)}
+        right={<span className="text-muted text-xs">›</span>}
+      />
+      <CanIModal open={canIOpen} onClose={() => setCanIOpen(false)} />
 
       {/* Tiradas de salvación */}
       <CollapsibleSection title="Tiradas de salvación" count={ABILITIES.length}>

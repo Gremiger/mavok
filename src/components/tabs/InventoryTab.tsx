@@ -11,6 +11,7 @@ import { AttackFormModal } from "@/components/combat/AttackFormModal";
 import { exportInventoryCSV } from "@/lib/export";
 import { formatModifier, simplifyCurrency } from "@/lib/utils";
 import { resolveItemDescription } from "@/lib/inventory";
+import { carryLimits } from "@/lib/strength";
 import { toast } from "sonner";
 import { Sword, Shield, Wrench, FlaskConical, Heart, SearchX } from "lucide-react";
 import { TabFab } from "@/components/ui/TabFab";
@@ -81,9 +82,8 @@ export function InventoryTab() {
 
   if (!character) return null;
 
-  const { inventory, currency, attributes, attacks } = character;
-  const strMod = attributes.str;
-  const carryCapacity = strMod * 15 * 2;
+  const { inventory, currency, attacks } = character;
+  const carryCapacity = carryLimits(character).carry;
   const totalWeight = inventory.reduce(
     (sum, item) => sum + (item.weight ?? 0) * item.quantity,
     0

@@ -8,6 +8,7 @@ export type PinnedAction =
   | { type: "rage" }
   | { type: "hitDice" }
   | { type: "hpAdjust" }
+  | { type: "canI" }
   | { type: "resource"; resource: "healerKit" | "stoneEndurance" }
   | { type: "attackRoll"; attackId: string }
   | { type: "attackDamage"; attackId: string }
